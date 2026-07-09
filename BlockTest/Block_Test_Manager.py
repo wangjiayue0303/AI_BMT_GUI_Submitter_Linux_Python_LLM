@@ -8,20 +8,12 @@ current_dir = Path(__file__).resolve().parents[1]
 repo_root = current_dir.parent
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
+qt_plugin_dir = Path(os.environ.get("AI_BMT_QT_PLUGIN_PATH", current_dir / "plugins"))
+os.environ["QT_PLUGIN_PATH"] = qt_plugin_dir.as_posix()
 
-def _candidate_qt_plugin_dirs():
-    env_path = os.environ.get("AI_BMT_QT_PLUGIN_PATH")
-    if env_path:
-        yield Path(env_path)
-
-    yield Path("/usr/lib/x86_64-linux-gnu/qt6/plugins")
-    yield current_dir / "plugins"
-
-
-for plugin_dir in _candidate_qt_plugin_dirs():
-    if plugin_dir.exists():
-        os.environ["QT_PLUGIN_PATH"] = plugin_dir.as_posix()
-        break
+platform_plugin_dir = qt_plugin_dir / "platforms"
+if platform_plugin_dir.exists():
+    os.environ["QT_QPA_PLATFORM_PLUGIN_PATH"] = platform_plugin_dir.as_posix()
 
 
 def _candidate_gui_libraries():

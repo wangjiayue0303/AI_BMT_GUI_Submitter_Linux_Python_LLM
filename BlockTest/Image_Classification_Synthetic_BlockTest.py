@@ -1,47 +1,93 @@
+import os
+import sys
+from pathlib import Path
+import cv2
+import onnxruntime as ort
+import numpy as np
+
 from Block_Test_Manager import bmt
 
 
-class ImageClassificationSyntheticBlockTest(bmt.AI_BMT_Interface):
+class ImageClassificationOfficialBlockTest(bmt.AI_BMT_Interface):
     def __init__(self):
         super().__init__()
-        self.model_path = ""
-        self.preprocess_calls = 0
-        self.infer_calls = 0
-        self.transfer_calls = 0
+        self.session = None
+        self.input_name = None
+        self.output_name = None
 
     def getOptionalData(self):
         optional = bmt.Optional_Data()
-        optional.benchmark_model = "synthetic-classification"
-        optional.submitter = "AI-BMT BlockTest"
+        optional.cpu_type = ""
+        optional.accelerator_type = ""  # e.g., "DeepX M1(NPU)"
+        optional.submitter = ""         # e.g., "DeepX"
+        optional.cpu_core_count = ""
+        optional.cpu_ram_capacity = ""  # e.g., "32GB"
+        optional.cooling = ""           # e.g., "Air"
+        optional.cooling_option = ""    # e.g., "Active"
+        optional.cpu_accelerator_interconnect_interface = ""  # e.g., "PCIe Gen5 x16"
+        optional.benchmark_model = ""
+        optional.operating_system = ""
         return optional
 
     def getInterfaceType(self):
         return bmt.InterfaceType.ImageClassification
 
     def getPowerDeviceType(self):
-        return bmt.PowerDeviceType.None_
+        return bmt.PowerDeviceType.None_ #None_, NvidiaGPU, JetsonSoC, AppleSoC
 
-    def initialize(self, model_path):
-        self.model_path = model_path
+    def initialize(self, model_path: str):
+        if not os.path.exists(model_path):
+            raise FileNotFoundError(f"Model not found: {model_path}")
 
-    def preprocessVisionData(self, image_path):
-        self.preprocess_calls += 1
-        return {"sample": image_path, "synthetic_class": 0}
+        self.session = ort.InferenceSession(model_path, providers=['CPUExecutionProvider'])
+        self.input_name = self.session.get_inputs()[0].name
+        self.output_name = self.session.get_outputs()[0].name
+        return True
+
+    def preprocessVisionData(self, image_path: str):
+        image = cv2.imread(image_path)
+        if image is None:
+            raise FileNotFoundError(f"Image not found: {image_path}")
+        image = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
+        image = image.astype(np.float32) / 255.0
+
+        # Normalize
+        mean = np.array([0.485, 0.456, 0.406], dtype=np.float32)
+        std = np.array([0.229, 0.224, 0.225], dtype=np.float32)
+        image = (image - mean) / std
+
+        # Transpose to (C, H, W)
+        image = np.transpose(image, (2, 0, 1)).astype(np.float32)
+        return np.array(image, dtype=np.float32).reshape(1, 3, 224, 224)
 
     def inferVision(self, preprocessed_data_list):
-        self.infer_calls += 1
+        """
+        Perform inference and return a list of BMTResult.
+        Expected: A list of BMTResult objects, each containing one of the following:
+        - 'classProbabilities': 1D float list or NumPy array (shape = [1000])
+        - 'objectDetectionResult': 1D float list or NumPy array, shape depends on YOLO model:
+            - YOLOv5:        [25200 × 85]
+            - YOLOv5u/8/9/11/12: [8400 × 84]
+            - YOLOv10:       [300 × 6]
+        - 'segmentationResult': 1D float list or NumPy array (shape = [21 × 520 × 520])
+        """
         output_tensors = []
-        for _ in preprocessed_data_list:
-            scores = [0.0] * 1000
-            scores[0] = 1.0
-            output_tensors.append(scores)
+        for _, preprocessed_data in enumerate(preprocessed_data_list):
+            outputs = self.session.run([self.output_name], {self.input_name: preprocessed_data})
+            output_tensors.append(outputs[0])
         return output_tensors
 
     def dataTransferVision(self, output_tensors):
-        self.transfer_calls += 1
+        """
+        Convert output tensors to BMTVisionResult format.
+        This function eliminates wrapper overhead by directly converting
+        Python data to C++ compatible format after model inference.
+        Do NOT pass multi-dimensional arrays. 
+        Use `.flatten()` or `.ravel()` to convert arrays to 1D before assignment.
+        """
         results = []
         for output_tensor in output_tensors:
             result = bmt.BMTVisionResult()
-            result.classProbabilities = output_tensor
+            result.classProbabilities = output_tensor.flatten()
             results.append(result)
         return results
