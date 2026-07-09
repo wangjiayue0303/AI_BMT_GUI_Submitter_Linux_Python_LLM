@@ -1,3 +1,7 @@
 Model/*
 Dataset/*
 __pycache__
+Logs/
+lib/*
+BlockTest/output/*.json
+BlockTest/output/*.log
