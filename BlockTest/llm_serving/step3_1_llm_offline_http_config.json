@@ -1,0 +1,23 @@
+{
+  "task": "LLM_Serving",
+  "mode": "ai_bmt_headless_llm_serving_offline_http",
+  "scenario": "offline",
+  "model_path": "furiosa-ai/Llama-3.1-8B-Instruct",
+  "dataset_path": "../dataset/openorca_raw.jsonl",
+  "prompt_template_path": "../dataset/template/llama3.1-8B_prompt_template.txt",
+  "use_dataset_system_prompt": true,
+  "system_prompt_override": null,
+  "total_sample_count": 8192,
+  "batch_size": 8192,
+  "concurrency": 1,
+  "http_backend": {
+    "api_server": "http://localhost:8001/v1",
+    "max_retries": 3,
+    "min_tokens": 1,
+    "max_tokens": 1024,
+    "temperature": 0.0,
+    "top_k": 1
+  },
+  "output_json": "BlockTest/output/llm_serving/offline_http/output.json",
+  "output_log": "BlockTest/output/llm_serving/offline_http/result.log"
+}
