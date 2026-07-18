@@ -28,7 +28,10 @@ def print_section(title, rows):
 def main():
     config_path = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else default_config_path()
     config = json.loads(config_path.read_text(encoding="utf-8"))
-    dataset_path = resolve_from_working_directory(config["dataset_path"])
+    input_path = config.get("input_path", config.get("dataset_path"))
+    if not isinstance(input_path, str):
+        raise RuntimeError("Config must provide input_path or legacy dataset_path")
+    dataset_path = resolve_from_working_directory(input_path)
 
     interface = LLMOfflineHTTPBlockTest()
     output_path = Path(bmt.AI_BMT_LLM_SERVING_HEADLESS_CALLER.run_llm_serving_headless_test(
@@ -36,7 +39,7 @@ def main():
         str(config_path),
     ))
 
-    print("[3/3] Computing local ROUGE from output.json...", flush=True)
+    print("[post] Computing local ROUGE from output.json...", flush=True)
     try:
         rouge_scores = evaluate_local_rouge(
             output_path,
@@ -44,7 +47,7 @@ def main():
             int(config["total_sample_count"]),
         )
     except Exception as error:
-        print(f"[3/3] Local ROUGE unavailable: {error}", flush=True)
+        print(f"[post] Local ROUGE unavailable: {error}", flush=True)
     else:
         print_section(
             "Local ROUGE (debug only; not written to result.log)",

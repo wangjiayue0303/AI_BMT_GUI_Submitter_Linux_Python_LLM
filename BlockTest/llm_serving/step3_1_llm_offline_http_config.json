@@ -7,8 +7,8 @@
   "prompt_template_path": "../dataset/template/llama3.1-8B_prompt_template.txt",
   "use_dataset_system_prompt": true,
   "system_prompt_override": null,
-  "total_sample_count": 8192,
-  "batch_size": 8192,
+  "total_sample_count": 1024,
+  "batch_size": 1024,
   "concurrency": 1,
   "http_backend": {
     "api_server": "http://localhost:8001/v1",
@@ -18,6 +18,6 @@
     "temperature": 0.0,
     "top_k": 1
   },
-  "output_json": "BlockTest/output/llm_serving/offline_http/output.json",
-  "output_log": "BlockTest/output/llm_serving/offline_http/result.log"
+  "output_json": "BlockTest/output/llm_serving/offline_http_2/output.json",
+  "output_log": "BlockTest/output/llm_serving/offline_http_2/result.log"
 }

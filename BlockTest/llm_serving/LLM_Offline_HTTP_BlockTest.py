@@ -41,6 +41,21 @@ class LLMOfflineHTTPBlockTest(bmt.AI_BMT_LLM_Serving_Interface):
         response = self._post_completions(backend_config, payload)
         return self._parse_response(requests, response)
 
+    def inferLLMServingRequest(self, backend_config, request, observer):
+        if self.model_path is None:
+            raise RuntimeError("initialize(model_path) must be called before inferLLMServingRequest")
+        if observer is None:
+            raise RuntimeError("inferLLMServingRequest requires a stream observer")
+        payload = self._build_streaming_payload(backend_config, request)
+        usage = self._post_streaming_completion(backend_config, payload, observer)
+        result = bmt.LLMServingRequestUsage()
+        result.promptTokens = self._usage_count(usage, "prompt_tokens")
+        result.completionTokens = self._usage_count(usage, "completion_tokens")
+        result.totalTokens = self._usage_count(usage, "total_tokens")
+        if result.totalTokens != result.promptTokens + result.completionTokens:
+            raise RuntimeError("usage.total_tokens must equal prompt_tokens + completion_tokens")
+        return result
+
     def _build_payload(self, backend_config, requests):
         return {
             "model": self.model_path,
@@ -49,6 +64,20 @@ class LLMOfflineHTTPBlockTest(bmt.AI_BMT_LLM_Serving_Interface):
             "max_tokens": backend_config.maxTokens,
             "temperature": backend_config.temperature,
             "top_k": backend_config.topK,
+        }
+
+    def _build_streaming_payload(self, backend_config, request):
+        return {
+            "model": self.model_path,
+            "prompt": request.prompt,
+            "min_tokens": backend_config.minTokens,
+            "max_tokens": backend_config.maxTokens,
+            "temperature": backend_config.temperature,
+            "top_k": backend_config.topK,
+            "stream": True,
+            "stream_options": {
+                "include_usage": True,
+            },
         }
 
     @staticmethod
@@ -163,6 +192,121 @@ class LLMOfflineHTTPBlockTest(bmt.AI_BMT_LLM_Serving_Interface):
                 time.sleep(self._RETRY_DELAY_SECONDS)
 
         raise RuntimeError(f"HTTP request failed after {attempts} total attempts") from last_error
+
+    @staticmethod
+    def _iter_sse_data(response):
+        data_lines = []
+        while True:
+            raw_line = response.readline(1024 * 1024 + 1)
+            if len(raw_line) > 1024 * 1024:
+                raise RuntimeError("SSE line exceeds the 1 MiB safety limit")
+            if not raw_line:
+                if data_lines:
+                    yield "\n".join(data_lines)
+                return
+            try:
+                line = raw_line.decode("utf-8").rstrip("\r\n")
+            except UnicodeDecodeError as error:
+                raise RuntimeError("Streaming response is not valid UTF-8") from error
+
+            if not line:
+                if data_lines:
+                    yield "\n".join(data_lines)
+                    data_lines = []
+                continue
+            if line.startswith(":"):
+                continue
+            field, separator, value = line.partition(":")
+            if field != "data":
+                continue
+            if separator and value.startswith(" "):
+                value = value[1:]
+            data_lines.append(value)
+
+    def _post_streaming_completion(self, backend_config, payload, observer):
+        parsed, endpoint = self._endpoint(backend_config.apiServer)
+        body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        headers = {
+            "Content-Type": "application/json",
+            "Accept": "text/event-stream",
+        }
+        attempts = int(backend_config.maxRetries)
+        last_error = None
+
+        for attempt in range(1, attempts + 1):
+            connection = self._connection(parsed)
+            emitted_text = False
+            try:
+                connection.request("POST", endpoint, body=body, headers=headers)
+                if connection.sock is not None:
+                    connection.sock.settimeout(self._READ_TIMEOUT_SECONDS)
+                response = connection.getresponse()
+
+                if response.status != 200:
+                    detail = response.read(2000).decode("utf-8", errors="replace")
+                    transient = response.status in {408, 429} or 500 <= response.status < 600
+                    message = f"HTTP streaming request failed with status {response.status}: {detail}"
+                    if not transient:
+                        raise RuntimeError(message)
+                    last_error = RuntimeError(message)
+                else:
+                    usage = None
+                    done_received = False
+                    for event_data in self._iter_sse_data(response):
+                        if event_data == "[DONE]":
+                            done_received = True
+                            break
+                        try:
+                            event = json.loads(event_data)
+                        except json.JSONDecodeError as error:
+                            raise RuntimeError("SSE data record is not valid JSON") from error
+                        if not isinstance(event, dict):
+                            raise RuntimeError("SSE JSON record must be an object")
+
+                        event_usage = event.get("usage")
+                        if event_usage is not None:
+                            if not isinstance(event_usage, dict):
+                                raise RuntimeError("streaming usage must be an object")
+                            if usage is not None and usage != event_usage:
+                                raise RuntimeError("streaming response contains inconsistent usage records")
+                            usage = event_usage
+
+                        choices = event.get("choices", [])
+                        if not isinstance(choices, list):
+                            raise RuntimeError("streaming choices must be a list")
+                        if len(choices) > 1:
+                            raise RuntimeError("streaming response must contain at most one choice")
+                        if choices:
+                            choice = choices[0]
+                            if not isinstance(choice, dict) or not isinstance(choice.get("text"), str):
+                                raise RuntimeError("streaming choice must contain a string text field")
+                            delta = choice["text"]
+                            if delta:
+                                observer.onTextDelta(delta)
+                                emitted_text = True
+
+                    if not done_received:
+                        raise RuntimeError("streaming response ended without a [DONE] record")
+                    if usage is None:
+                        raise RuntimeError("streaming response is missing final usage")
+                    return usage
+            except RuntimeError:
+                raise
+            except (socket.timeout, TimeoutError, ConnectionError, OSError, http.client.HTTPException) as error:
+                if emitted_text:
+                    raise RuntimeError(
+                        "Streaming request failed after emitting text; retry would duplicate output"
+                    ) from error
+                last_error = error
+            finally:
+                connection.close()
+
+            if attempt < attempts:
+                time.sleep(self._RETRY_DELAY_SECONDS)
+
+        raise RuntimeError(
+            f"HTTP streaming request failed after {attempts} total attempts"
+        ) from last_error
 
     @staticmethod
     def _usage_count(usage, key):
