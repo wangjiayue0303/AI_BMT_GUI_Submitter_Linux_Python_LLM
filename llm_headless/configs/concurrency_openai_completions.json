@@ -19,6 +19,6 @@
     "temperature": 0.0,
     "top_k": 1
   },
-  "output_json": "BlockTest/output/llm_serving/concurrency_32_1024_2/output.json",
-  "output_log": "BlockTest/output/llm_serving/concurrency_32_1024_2/result.log"
+  "output_json": "llm_headless/output/concurrency_openai_completions/output.json",
+  "output_log": "llm_headless/output/concurrency_openai_completions/result.log"
 }

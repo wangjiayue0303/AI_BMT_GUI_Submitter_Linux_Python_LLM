@@ -3,5 +3,6 @@ Dataset/*
 __pycache__
 Logs/
 lib/*
-BlockTest/output/*
-BlockTest/llm_serving/test_llm_offline_http_block_test.py
+llm_headless/output/*
+/wjy_backup/
+/bin/libAI_BMT_GUI_Library.so

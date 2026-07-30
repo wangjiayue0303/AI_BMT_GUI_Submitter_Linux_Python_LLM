@@ -124,6 +124,19 @@ export LD_LIBRARY_PATH=$(pwd)/lib
 python main.py
 ```
 
+### LLM Serving Headless Runner
+
+The GUI entry above remains the normal submitter path. For development and
+headless LLM Serving validation, use the dedicated runner:
+
+```bash
+python llm_headless/run_llm_serving.py \
+  llm_headless/configs/offline_openai_completions.json
+```
+
+See `llm_headless/README.md` for the directory layout, concurrency config, and
+custom Python backend extension point.
+
 ### 🔗 Additional Support: Remote GUI Guide
 
    **Notice**: This application is **designed to operate within a GUI environment**. If you are utilizing a **remote server**, setting up **X11 Forwarding** is necessary to access the interface properly.
