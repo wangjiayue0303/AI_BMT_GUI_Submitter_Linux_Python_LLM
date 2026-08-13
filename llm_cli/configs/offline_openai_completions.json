@@ -1,24 +1,25 @@
 {
   "task": "LLM_Serving",
-  "mode": "ai_bmt_headless_llm_serving_offline_http",
+  "mode": "ai_bmt_cli_llm_serving_offline_http",
   "scenario": "offline",
   "model_path": "furiosa-ai/Llama-3.1-8B-Instruct",
-  "input_path": "../dataset/openorca_raw.jsonl",
-  "warmup_input_path": null,
+  "input_path": "/home/wangjiayue/AI-BMT/dataset/openorca_input.jsonl",
+  "warmup_request_count": 0,
+  "power_measurement_enabled": false,
+  "power_sampling_interval_ms": 1000,
   "prompt_template_path": "../dataset/template/llama3.1-8B_prompt_template.txt",
   "use_dataset_system_prompt": true,
   "system_prompt_override": null,
-  "total_sample_count": 1024,
-  "batch_size": 1024,
+  "total_sample_count": 128,
+  "batch_size": 128,
   "concurrency": 1,
   "http_backend": {
     "api_server": "http://localhost:8001/v1",
-    "max_retries": 3,
     "min_tokens": 1,
     "max_tokens": 1024,
     "temperature": 0.0,
     "top_k": 1
   },
-  "output_json": "llm_headless/output/offline_openai_completions/output.json",
-  "output_log": "llm_headless/output/offline_openai_completions/result.log"
+  "output_json": "llm_cli/output/offline_test/output.json",
+  "output_log": "llm_cli/output/offline_test/result.log"
 }

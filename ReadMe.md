@@ -124,17 +124,17 @@ export LD_LIBRARY_PATH=$(pwd)/lib
 python main.py
 ```
 
-### LLM Serving Headless Runner
+### LLM Serving CLI Runner
 
 The GUI entry above remains the normal submitter path. For development and
-headless LLM Serving validation, use the dedicated runner:
+LLM Serving validation, use the dedicated CLI runner:
 
 ```bash
-python llm_headless/run_llm_serving.py \
-  llm_headless/configs/offline_openai_completions.json
+python llm_cli/run_llm_serving.py \
+  llm_cli/configs/offline_openai_completions.json
 ```
 
-See `llm_headless/README.md` for the directory layout, concurrency config, and
+See `llm_cli/README.md` for the directory layout, concurrency config, and
 custom Python backend extension point.
 
 ### 🔗 Additional Support: Remote GUI Guide

@@ -3,6 +3,6 @@ Dataset/*
 __pycache__
 Logs/
 lib/*
-llm_headless/output/*
+llm_cli/output/*
 /wjy_backup/
 /bin/libAI_BMT_GUI_Library.so
