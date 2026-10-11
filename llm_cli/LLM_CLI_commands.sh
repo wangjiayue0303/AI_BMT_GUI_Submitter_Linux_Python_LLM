@@ -8,7 +8,14 @@ SUBMITTER_ROOT="$(dirname -- "$SCRIPT_DIR")"
 cd "$SUBMITTER_ROOT"
 export LD_LIBRARY_PATH="$SUBMITTER_ROOT/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 
-python llm_cli/run_llm_serving.py \
-  llm_cli/configs/offline_openai_completions.json
-python llm_cli/run_llm_serving.py \
-  llm_cli/configs/concurrency_openai_completions.json
+for config in \
+    performance_sharegpt_closed_loop \
+    performance_openorca_closed_loop \
+    performance_crosscodeeval_closed_loop \
+    performance_sharegpt_offline \
+    performance_openorca_offline \
+    performance_crosscodeeval_offline \
+    performance_sharegpt_open_loop \
+    accuracy_subset; do
+  python llm_cli/run_llm_serving.py "llm_cli/configs/examples/$config.json"
+done

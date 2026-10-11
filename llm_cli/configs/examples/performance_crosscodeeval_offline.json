@@ -1,0 +1,18 @@
+{
+  "task": "LLM_Serving",
+  "mode": "ai_bmt_cli_llm_serving",
+  "run_mode": "performance",
+  "scenario": "offline",
+  "model_path": "google/gemma-4-12B-it",
+  "performance_dataset": "crosscodeeval",
+  "input_path": "Dataset/LLM/preprocessed/crosscodeeval.gemma-4-12B-it.jsonl",
+  "target_input_tokens": 2048,
+  "target_output_tokens": 128,
+  "total_sample_count": 400,
+  "http_backend": {
+    "api_server": "http://localhost:8001/v1",
+    "temperature": 0.0,
+    "top_k": 1
+  },
+  "output_dir": "llm_cli/output/performance_crosscodeeval_offline"
+}

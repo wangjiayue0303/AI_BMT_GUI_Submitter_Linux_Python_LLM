@@ -5,3 +5,6 @@ Logs/
 llm_cli/output/*
 /wjy_backup/
 /bin/libAI_BMT_GUI_Library.so
+
+# Local-only tests
+/tests/

@@ -1,0 +1,28 @@
+{
+  "task": "LLM_Serving",
+  "mode": "ai_bmt_cli_llm_serving",
+  "run_mode": "accuracy",
+  "scenario": "closed_loop",
+  "model_path": "google/gemma-4-12B-it",
+  "accuracy_input_paths": [
+    "Dataset/LLM/preprocessed/tinyMMLU.jsonl",
+    "Dataset/LLM/preprocessed/tinyAI2_arc.jsonl",
+    "Dataset/LLM/preprocessed/tinyGSM8k.jsonl",
+    "Dataset/LLM/preprocessed/tinyHellaswag.jsonl",
+    "Dataset/LLM/preprocessed/tinyWinogrande.jsonl",
+    "Dataset/LLM/preprocessed/openorca.jsonl"
+  ],
+  "accuracy_scope": "full",
+  "include_mmvp": false,
+  "concurrency": 32,
+  "http_backend": {
+    "api_server": "http://localhost:8001/v1",
+    "temperature": 0.0,
+    "top_k": 1,
+    "chat_template_kwargs": {
+      "enable_thinking": false
+    },
+    "request_timeout_s": 7200
+  },
+  "output_dir": "llm_cli/output/accuracy"
+}

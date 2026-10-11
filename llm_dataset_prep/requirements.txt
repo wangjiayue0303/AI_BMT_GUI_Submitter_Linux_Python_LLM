@@ -1,0 +1,4 @@
+# Tested with pyarrow 25.0.0 and transformers 5.14.1 on Python 3.12.
+pyarrow
+# Performance datasets only (sharegpt, crosscodeeval, openorca_performance): tokenizers and chat templates.
+transformers

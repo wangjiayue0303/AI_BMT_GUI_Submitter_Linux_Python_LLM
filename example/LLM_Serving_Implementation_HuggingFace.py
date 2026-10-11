@@ -6,14 +6,32 @@ like the other GUI submitter examples after installing ``torch`` and
 file owns only model loading and generation.
 """
 
+import json
 import os
 import threading
 from queue import Empty
 
 import torch
-from transformers import AutoModelForCausalLM, AutoTokenizer, TextIteratorStreamer
+from transformers import (
+    AutoModelForCausalLM,
+    AutoTokenizer,
+    StoppingCriteria,
+    StoppingCriteriaList,
+    TextIteratorStreamer,
+)
 
 from GUI_Mananger import ExecuteGUI, bmt
+
+
+class _StopWhenCancelled(StoppingCriteria):
+    """Ends generate() early once the user presses Stop in AI-BMT."""
+
+    def __init__(self, observer):
+        super().__init__()
+        self.observer = observer
+
+    def __call__(self, input_ids, scores, **kwargs):
+        return self.observer.isCancelled()
 
 
 class HuggingFaceLocalServing_With_Telemetry(bmt.AI_BMT_LLM_Serving_Interface):
@@ -41,35 +59,21 @@ class HuggingFaceLocalServing_With_Telemetry(bmt.AI_BMT_LLM_Serving_Interface):
     def validateLLMServingBackend(self, backend_config):
         pass
 
-    def inferLLMServing(self, backend_config, requests):
-        """Offline mode: generate one completion for every supplied request."""
-        result = bmt.LLMServingBatchResult()
-        outputs = []
-        for request in requests:
-            text, prompt_tokens, completion_tokens = self._generate(
-                backend_config, request.prompt
-            )
-            output = bmt.LLMServingOutput()
-            output.id = request.id
-            output.generatedText = text
-            outputs.append(output)
-            result.promptTokens += prompt_tokens
-            result.completionTokens += completion_tokens
-        # pybind exposes the vector as a Python value: assign the completed
-        # list rather than mutating the temporary value from ``result.outputs``.
-        result.outputs = outputs
-        result.totalTokens = result.promptTokens + result.completionTokens
-        return result
-
     def inferLLMServingRequest(self, backend_config, request, observer):
-        """Concurrency mode: forward every generated fragment to AI-BMT.
+        """Run one chat request and forward every generated fragment to AI-BMT.
 
         ``observer`` is created by the benchmark core. Calling
         ``onTextDelta`` with the first non-empty fragment records TTFT; later
         fragments measure inter-token latency and reconstruct the completion.
         Never finalize the observer: that is owned by the benchmark core.
         """
-        inputs = self._tokenize(request.prompt)
+        # This example loads a text-only causal LM. Answering MMVP questions
+        # without looking at the image would give meaningless scores.
+        if any(message.images for message in request.messages):
+            raise RuntimeError(
+                "This example runs a text-only model and does not support image inputs "
+                "(MMVP / include_mmvp). Use a vision-language backend instead.")
+        inputs = self._tokenize_chat(backend_config, request.messages)
         streamer = TextIteratorStreamer(
             self.tokenizer,
             skip_prompt=True,
@@ -77,8 +81,10 @@ class HuggingFaceLocalServing_With_Telemetry(bmt.AI_BMT_LLM_Serving_Interface):
             # Poll rather than waiting forever if the generation thread fails.
             timeout=1.0,
         )
-        generation = self._generation_kwargs(backend_config, inputs)
+        generation = self._generation_kwargs(backend_config, request, inputs)
         generation["streamer"] = streamer
+        # Poll observer.isCancelled() so Stop does not wait for the whole reply.
+        generation["stopping_criteria"] = StoppingCriteriaList([_StopWhenCancelled(observer)])
 
         worker_errors = []
 
@@ -113,6 +119,8 @@ class HuggingFaceLocalServing_With_Telemetry(bmt.AI_BMT_LLM_Serving_Interface):
         worker.join()
         if worker_errors:
             raise worker_errors[0]
+        if observer.isCancelled():
+            raise RuntimeError("LLM Serving request was cancelled.")
 
         usage = bmt.LLMServingRequestUsage()
         usage.promptTokens = int(inputs["input_ids"].shape[-1])
@@ -120,26 +128,37 @@ class HuggingFaceLocalServing_With_Telemetry(bmt.AI_BMT_LLM_Serving_Interface):
         usage.totalTokens = usage.promptTokens + usage.completionTokens
         return usage
 
-    def _generate(self, backend_config, prompt):
-        inputs = self._tokenize(prompt)
-        with torch.inference_mode():
-            generated_ids = self.model.generate(
-                **self._generation_kwargs(backend_config, inputs)
-            )
-        prompt_tokens = int(inputs["input_ids"].shape[-1])
-        new_ids = generated_ids[0, prompt_tokens:]
-        text = self.tokenizer.decode(new_ids, skip_special_tokens=True)
-        return text, prompt_tokens, int(new_ids.numel())
+    def _tokenize_chat(self, backend_config, messages):
+        """Apply the model's chat template, like an OpenAI-compatible server."""
+        template_kwargs = (
+            json.loads(backend_config.chatTemplateKwargsJson)
+            if backend_config.chatTemplateKwargsJson
+            else {}
+        )
+        text = self.tokenizer.apply_chat_template(
+            [{"role": message.role, "content": message.content} for message in messages],
+            add_generation_prompt=True,
+            tokenize=False,
+            **template_kwargs,
+        )
+        # The rendered template already contains any BOS token.
+        return self.tokenizer(text, return_tensors="pt", add_special_tokens=False).to(
+            self.device
+        )
 
-    def _tokenize(self, prompt):
-        return self.tokenizer(prompt, return_tensors="pt").to(self.device)
-
-    def _generation_kwargs(self, backend_config, inputs):
+    def _generation_kwargs(self, backend_config, request, inputs):
+        max_tokens = (
+            request.maxTokens if request.maxTokens is not None else backend_config.maxTokens
+        )
         kwargs = {
             **inputs,
-            "max_new_tokens": backend_config.maxTokens,
+            "max_new_tokens": max_tokens,
             "pad_token_id": self.tokenizer.pad_token_id,
         }
+        # ignore_eos / min_tokens: generate exactly max_tokens tokens, like
+        # vLLM / SGLang do for performance runs.
+        if backend_config.sendIgnoreEos or backend_config.sendMinTokens:
+            kwargs["min_new_tokens"] = max_tokens
         # temperature=0 is the benchmark's deterministic greedy setting.
         if backend_config.temperature > 0:
             kwargs.update({"do_sample": True, "temperature": backend_config.temperature})
@@ -151,6 +170,7 @@ class HuggingFaceLocalServing_With_Telemetry(bmt.AI_BMT_LLM_Serving_Interface):
 
     def _token_count(self, text):
         return len(self.tokenizer.encode(text, add_special_tokens=False))
+
     def measureLLMServingTelemetry(self):
         if self.telemetry_meter is None:
             return []

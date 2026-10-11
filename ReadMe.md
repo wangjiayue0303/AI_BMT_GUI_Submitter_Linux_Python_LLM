@@ -124,18 +124,26 @@ export LD_LIBRARY_PATH=$(pwd)/lib
 python main.py
 ```
 
-### LLM Serving CLI Runner
+### LLM Serving
 
-The GUI entry above remains the normal submitter path. For development and
-LLM Serving validation, use the dedicated CLI runner:
+LLM Serving benchmarks an OpenAI-compatible `/v1/chat/completions` server
+(for example vLLM or SGLang). Prepare the datasets first
+(`LLM_Dataset_ReadMe.md`), then either:
 
-```bash
-python llm_cli/run_llm_serving.py \
-  llm_cli/configs/offline_openai_completions.json
-```
+- **GUI**: in `main.py`, use `create_openai_chat_completions_interface(...)`
+  from `example/LLM_Serving_Implementation.py` and run `python main.py`. The
+  LLM Serving form has an **Accuracy** tab (5 Tiny* + OpenOrca, full or
+  subset) and a **Performance** tab (ShareGPT, OpenOrca or CrossCodeEval;
+  closed loop, offline or open loop at a target RPS). A short usage guide is shown in the log pane when
+  the GUI opens.
+- **CLI**: run a config without the GUI, for example
 
-See `llm_cli/README.md` for the directory layout, concurrency config, and
-custom Python backend extension point.
+  ```bash
+  python llm_cli/run_llm_serving.py llm_cli/configs/performance.json
+  ```
+
+See `llm_cli/README.md` for the example configs, every config key, the result
+files, and how to plug in a non-HTTP serving SDK.
 
 ### 🔗 Additional Support: Remote GUI Guide
 
