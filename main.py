@@ -1,7 +1,7 @@
 import os
 import numpy as np
-import cv2
-import onnxruntime as ort
+#import cv2
+#import onnxruntime as ort
 #from ModelLoadingHelper import DeeplabWithUpsample #this may necessary for loading pth models
 from GUI_Mananger import ExecuteGUI, bmt
 #from example.Image_Classification_Implementaion import Classification_Implementation, Classification_CustomDataset_Implementation
