@@ -8,3 +8,6 @@ llm_cli/output/*
 
 # Local-only tests
 /tests/
+
+# Local experiment configs and scripts (outputs go to llm_cli/output/)
+llm_cli/experiments/

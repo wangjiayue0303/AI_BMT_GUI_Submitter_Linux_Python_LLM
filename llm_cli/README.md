@@ -30,8 +30,27 @@ python llm_cli/run_llm_serving.py llm_cli/configs/accuracy.json
 python llm_cli/run_llm_serving.py llm_cli/configs/performance.json
 ```
 
+Power readings come from a telemetry meter attached to the backend, the same
+one `main.py` attaches in the GUI. Without one, `"power_measurement_enabled":
+true` only adds a warning that no device was found. Attach it with
+`--telemetry`:
+
+```bash
+python llm_cli/run_llm_serving.py llm_cli/configs/performance.json --telemetry furiosa:0
+python llm_cli/run_llm_serving.py llm_cli/configs/performance.json --telemetry nvidia:0,1
+```
+
+`furiosa[:IDS]` needs `furiosa_smi_py`, `nvidia[:IDS]` needs `nvidia-ml-py`
+(the Python environment that runs the GUI); without `IDS` every device is
+read.
+
 The report is printed to the terminal, and `<output_dir>/summary.json` is
-written (see [Results](#results)).
+written (see [Results](#results)). The report has four parts: the effective
+settings (starting with the config file), the steps (`[3/6] Preparing
+workers: 32`), the checks and warnings, and the result block last. On a
+terminal the result block is colored; output redirected to a file, or with
+`NO_COLOR` set, has no colors. A failed run ends with `BENCHMARK FAILED`, the
+step it failed in and the error.
 
 ## Configs
 
@@ -150,7 +169,7 @@ Comments are for reading only; JSON config files cannot contain them.
   "tokenizer_path": "...",                // optional: tokenizer.json (or its directory) for local token counting;
                                           //   default: the dataset's tokenizer_id in the local HF cache
   "warmup_request_count": 0,              // optional: synthetic warmup requests, default 0
-  "power_measurement_enabled": false,     // optional: default false
+  "power_measurement_enabled": false,     // optional: default false; needs --telemetry (see Run)
   "power_sampling_interval_ms": 1000,     // optional: 100 | 500 | 1000 (default)
 
   "http_backend": {
@@ -234,10 +253,16 @@ A completed run writes `<output_dir>/summary.json`: the record meant for the
 result DB, with the results and the settings needed to compare them (fields:
 `docs/step7/llm_serving_record_fields.json`). Fields that do not apply to the
 run are `null`, for example TTFT in an accuracy run. A failed run writes no
-summary.json. The script prints its path and a one-line headline after the
-report.
+summary.json. Its path is in the report's `Files:` line.
 
-The report ends with a `DB UPLOAD` section: only valid runs may be uploaded.
+The result block's title says whether the run may be uploaded to the DB
+(`BENCHMARK RESULT (DB upload eligible)` or `(not eligible for DB upload)`):
+only valid runs may be uploaded.
+
+**The CLI does not support DB upload.** The title only tells whether the
+results meet the upload rules; the CLI never uploads them. To upload, run the
+benchmark again in the GUI (logged in, "Skip Database Upload" unchecked),
+once LLM Serving uploads are enabled there.
 Accuracy runs always may. A performance run needs at least 600 s, steady-stage
 metrics in an open loop (not overloaded), no suspected prefix cache, and
 every request at the requested output length; otherwise the reasons are
