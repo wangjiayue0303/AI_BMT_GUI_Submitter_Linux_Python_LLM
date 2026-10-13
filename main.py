@@ -1,3 +1,6 @@
+# Import PyTorch-based examples (the LLM Serving Hugging Face example) before
+# GUI_Mananger: importing torch after the AI-BMT module crashes.
+#from example.LLM_Serving_Implementation_HuggingFace import create_huggingface_interface
 import os
 import numpy as np
 #import cv2
@@ -9,12 +12,8 @@ from GUI_Mananger import ExecuteGUI, bmt
 #from example.ObjectDetection_Implementation import ObjectDetection_Implementation, ObjectDetection_CustomDataset_Implementation
 #from example.LLM_Implementation_HuggingFace_Decoder import LLM_Implementation_HuggingFace_Decoder
 #from example.LLM_Implementation_HuggingFace_Bert import LLM_Implementation_HuggingFace_Bert
-from example.LLM_Serving_Implementation import (
-    create_furiosa_telemetry_meter,
-    create_openai_chat_completions_interface,
-    #create_nvidia_telemetry_meter
-)
-#from example.LLM_Serving_Implementation_HuggingFace import create_huggingface_interface
+from example.LLM_Serving_Implementation import create_openai_chat_completions_interface
+#from llm_serving_telemetry import FuriosaTelemetryMeter, NvidiaGPUTelemetryMeter
 
 if __name__ == "__main__":
     # -- For Single Task --
@@ -27,11 +26,16 @@ if __name__ == "__main__":
     #interface = LLM_Implementation_HuggingFace_Decoder()
     #interface = LLM_Implementation_HuggingFace_Bert()
     
-    telemetry_meter = create_furiosa_telemetry_meter(device_ids=[0])
-    interface = create_openai_chat_completions_interface(telemetry_meter)
+    # -- For LLM serving --
+    # LLM Serving: OpenAI-compatible server, no power meter
+    interface = create_openai_chat_completions_interface()
 
-    #telemetry_meter = create_nvidia_telemetry_meter(device_ids=[0])
-    #interface = create_huggingface_interface(device="cuda:0", telemetry_meter=telemetry_meter)
+    # LLM Serving with power readings: attach a telemetry meter
+    #interface = create_openai_chat_completions_interface(FuriosaTelemetryMeter(device_ids=[0]))
+    #interface = create_openai_chat_completions_interface(NvidiaGPUTelemetryMeter(device_ids=[0]))
+
+    # LLM Serving with a local Hugging Face model
+    #interface = create_huggingface_interface(device="cuda:0", telemetry_meter=NvidiaGPUTelemetryMeter(device_ids=[0]))
     ExecuteGUI(interface)
 
     # -- For Multi-Domain Tasks --

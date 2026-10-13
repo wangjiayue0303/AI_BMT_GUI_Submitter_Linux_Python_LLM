@@ -1,50 +1,82 @@
-"""Optional LLM Serving telemetry adapters for AI-BMT submitters.
+"""Power and temperature meters for LLM Serving (optional).
 
-Pass ``bmt.LLMServingDeviceTelemetry`` as ``sample_type`` so these helpers
-return objects that pybind11 can convert to the C++ telemetry contract.
-Hardware dependencies are imported lazily and remain optional.
+A meter lets an LLM Serving run report device power. Attach one to the
+interface, in main.py for the GUI:
+
+    interface = create_openai_chat_completions_interface(FuriosaTelemetryMeter(device_ids=[0]))
+
+or in create_telemetry_meter() of llm_cli/run_llm_serving.py for the CLI.
+Without a meter the benchmark runs normally; with power measurement enabled it
+only adds a warning that no device was found.
+
+FuriosaTelemetryMeter and NvidiaGPUTelemetryMeter are examples; see "Writing
+a meter for another device" below for other hardware.
+
+How AI-BMT uses a meter
+-----------------------
+- ``measure()`` is called once per sampling interval (100 / 500 / 1000 ms,
+  the power sampling setting), only during the measured run of a
+  performance run with power measurement enabled.
+- It is called on AI-BMT's sampling thread, not on the thread that created
+  the meter. Vendor handles that are bound to one thread must be acquired
+  inside ``measure()`` (see FuriosaTelemetryMeter).
+- It returns one sample per device, each made with ``make_sample()``:
+    name           unique, non-empty device name, e.g. "furiosa:0"
+    power_w        power in watts, finite and >= 0
+    temperature_c  temperature in degrees Celsius, or None if unknown
+- Each sampling point adds up the power of all devices and averages their
+  temperatures; the result block shows the average power, output tokens / s
+  per watt, and the average / maximum temperature.
+- If ``measure()`` raises or returns an invalid or empty list, sampling stops
+  and the report shows a warning; the benchmark itself still completes.
+- ``close()`` is called once after sampling has stopped.
+
+Writing a meter for another device
+----------------------------------
+Subclass LLMServingTelemetryMeter and implement ``measure()``:
+
+    class MyNPUTelemetryMeter(LLMServingTelemetryMeter):
+        def measure(self):
+            return [self.make_sample("my_npu:0", power_w=read_power(0), temperature_c=read_temp(0))]
+
+Vendor SDKs are imported inside each meter, so they are only needed for the
+meter that is used.
 """
 
 from abc import ABC, abstractmethod
-from typing import Callable, Iterable, Optional
+from typing import Iterable, Optional
 
 
 class LLMServingTelemetryMeter(ABC):
-    """Template for user-defined LLM Serving telemetry meters.
-
-    AI-BMT calls ``measure()`` from its telemetry sampling thread during the
-    measured run, then calls ``close()`` once after that thread has stopped.
-    Return one sample per device, using unique non-empty names and watts for
-    power values.
-
-    ``sample_type`` is a callable that creates one telemetry record. Pass
-    ``bmt.LLMServingDeviceTelemetry`` when constructing a meter; ``measure()``
-    uses it as ``self._sample_type()`` before filling ``name``, ``powerW``, and
-    ``temperatureC``.
-    """
-
-    def __init__(self, sample_type: Callable[[], object]):
-        if not callable(sample_type):
-            raise TypeError("sample_type must be callable")
-        self._sample_type = sample_type
+    """Base class of the meters; see the module docstring for the rules."""
 
     @abstractmethod
     def measure(self):
-        """Return a non-empty iterable of LLMServingDeviceTelemetry samples."""
+        """Return a non-empty list of samples, one per device (make_sample())."""
         raise NotImplementedError
 
     def close(self):
         """Release vendor SDK resources; override only when cleanup is needed."""
         pass
 
+    @staticmethod
+    def make_sample(name: str, power_w: float, temperature_c: Optional[float] = None):
+        """One device reading in the record type AI-BMT expects."""
+        # Imported here so that this module loads without the AI-BMT binary.
+        from GUI_Mananger import bmt
+
+        sample = bmt.LLMServingDeviceTelemetry()
+        sample.name = name
+        sample.powerW = float(power_w)
+        if temperature_c is not None:
+            sample.temperatureC = float(temperature_c)
+        return sample
+
 
 class FuriosaTelemetryMeter(LLMServingTelemetryMeter):
-    def __init__(
-        self,
-        sample_type: Callable[[], object],
-        device_ids: Optional[Iterable[int]] = None,
-    ):
-        super().__init__(sample_type)
+    """Furiosa NPUs through furiosa_smi_py; device_ids=None reads every device."""
+
+    def __init__(self, device_ids: Optional[Iterable[int]] = None):
         import furiosa_smi_py
 
         furiosa_smi_py.init()
@@ -52,10 +84,9 @@ class FuriosaTelemetryMeter(LLMServingTelemetryMeter):
         if not available:
             raise RuntimeError("No Furiosa NPU devices found.")
 
-        selected_ids = (
+        self._device_ids = (
             list(device_ids) if device_ids is not None else list(range(len(available)))
         )
-        self._device_ids = selected_ids
         # Furiosa DevicePy objects are thread-bound.  AI-BMT invokes measure()
         # from its telemetry sampling thread, so do not retain the handles
         # created while the GUI is being initialized on the main thread.
@@ -72,11 +103,13 @@ class FuriosaTelemetryMeter(LLMServingTelemetryMeter):
                     f"Furiosa device {device_id} is no longer available."
                 )
             device = available[device_id]
-            sample = self._sample_type()
-            sample.name = f"furiosa:{device_id}"
-            sample.powerW = float(device.power_consumption())
-            sample.temperatureC = float(device.device_temperature().soc_peak())
-            samples.append(sample)
+            samples.append(
+                self.make_sample(
+                    f"furiosa:{device_id}",
+                    power_w=device.power_consumption(),
+                    temperature_c=device.device_temperature().soc_peak(),
+                )
+            )
         return samples
 
     def close(self):
@@ -85,12 +118,9 @@ class FuriosaTelemetryMeter(LLMServingTelemetryMeter):
 
 
 class NvidiaGPUTelemetryMeter(LLMServingTelemetryMeter):
-    def __init__(
-        self,
-        sample_type: Callable[[], object],
-        device_ids: Optional[Iterable[int]] = None,
-    ):
-        super().__init__(sample_type)
+    """NVIDIA GPUs through nvidia-ml-py; device_ids=None reads every GPU."""
+
+    def __init__(self, device_ids: Optional[Iterable[int]] = None):
         # nvidia-ml-py exports the pynvml module name.
         import pynvml
 
@@ -120,17 +150,16 @@ class NvidiaGPUTelemetryMeter(LLMServingTelemetryMeter):
     def measure(self):
         samples = []
         for device_id, device in zip(self._device_ids, self._devices):
-            sample = self._sample_type()
-            sample.name = f"nvidia:{device_id}"
-            sample.powerW = float(
-                self._pynvml.nvmlDeviceGetPowerUsage(device)
-            ) / 1000.0
-            sample.temperatureC = float(
-                self._pynvml.nvmlDeviceGetTemperature(
-                    device, self._pynvml.NVML_TEMPERATURE_GPU
+            samples.append(
+                self.make_sample(
+                    f"nvidia:{device_id}",
+                    # NVML reports milliwatts.
+                    power_w=self._pynvml.nvmlDeviceGetPowerUsage(device) / 1000.0,
+                    temperature_c=self._pynvml.nvmlDeviceGetTemperature(
+                        device, self._pynvml.NVML_TEMPERATURE_GPU
+                    ),
                 )
             )
-            samples.append(sample)
         return samples
 
     def close(self):

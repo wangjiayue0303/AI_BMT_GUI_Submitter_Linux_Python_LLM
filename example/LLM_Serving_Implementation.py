@@ -6,7 +6,6 @@ and result artifacts remain owned by the AI-BMT C++ benchmark core.
 """
 
 from GUI_Mananger import ExecuteGUI, bmt
-from llm_serving_telemetry import FuriosaTelemetryMeter, NvidiaGPUTelemetryMeter
 
 
 class LLM_Serving_Implementation(bmt.AI_BMT_LLM_Serving_Interface):
@@ -65,14 +64,6 @@ class LLM_Serving_Implementation(bmt.AI_BMT_LLM_Serving_Interface):
             self.telemetry_meter.close()
 
 
-def create_furiosa_telemetry_meter(device_ids=None):
-    return FuriosaTelemetryMeter(bmt.LLMServingDeviceTelemetry, device_ids)
-
-
-def create_nvidia_telemetry_meter(device_ids=None):
-    return NvidiaGPUTelemetryMeter(bmt.LLMServingDeviceTelemetry, device_ids)
-
-
 class OpenAI_Chat_Completions_With_Telemetry(
     bmt.AI_BMT_OpenAI_Chat_Completions_Interface
 ):
@@ -93,7 +84,11 @@ class OpenAI_Chat_Completions_With_Telemetry(
 
 
 def create_openai_chat_completions_interface(telemetry_meter=None):
-    # Use LLM_Serving_Implementation instead only for a non-standard serving API.
+    """The built-in HTTP backend; telemetry_meter: an llm_serving_telemetry
+    meter for power readings, or None.
+
+    Use LLM_Serving_Implementation instead only for a non-standard serving API.
+    """
     return OpenAI_Chat_Completions_With_Telemetry(telemetry_meter)
 
 

@@ -180,7 +180,8 @@ class HuggingFaceLocalServing_With_Telemetry(bmt.AI_BMT_LLM_Serving_Interface):
         if self.telemetry_meter is not None:
             self.telemetry_meter.close()
 
-def create_huggingface_interface(device="cpu", telemetry_meter=None):
+def create_huggingface_interface(device=None, telemetry_meter=None):
+    """device: e.g. "cuda:0" or "cpu"; None uses CUDA when available."""
     return HuggingFaceLocalServing_With_Telemetry(device=device, telemetry_meter=telemetry_meter)
 
 def main():

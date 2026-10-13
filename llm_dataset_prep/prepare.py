@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Convert downloaded LLM Serving datasets into AI-BMT JSONL files.
 
-Download commands and usage: ../LLM_Dataset_ReadMe.md
+Download commands and usage: ../LLM_Serving_README.md (Section 3)
 Preprocessing rules (AI-BMT development docs): docs/step7/dataset_preprocessing.md
 
 Run from AI_BMT_GUI_Submitter_Linux_Python/:
@@ -148,7 +148,7 @@ def main():
         for path in missing:
             print(f"  {path}", file=sys.stderr)
         print("Download it first with: bash llm_dataset_prep/download.sh "
-              "(see Section 3 of LLM_Dataset_ReadMe.md), or pass --raw <dir>.", file=sys.stderr)
+              "(see Section 3.2 of LLM_Serving_README.md), or pass --raw <dir>.", file=sys.stderr)
         return 1
 
     accuracy_tasks = [task for task in args.tasks if task not in PERFORMANCE_IDS + VLM_IDS]

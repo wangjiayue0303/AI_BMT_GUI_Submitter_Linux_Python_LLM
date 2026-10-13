@@ -126,24 +126,12 @@ python main.py
 
 ### LLM Serving
 
-LLM Serving benchmarks an OpenAI-compatible `/v1/chat/completions` server
-(for example vLLM or SGLang). Prepare the datasets first
-(`LLM_Dataset_ReadMe.md`), then either:
-
-- **GUI**: in `main.py`, use `create_openai_chat_completions_interface(...)`
-  from `example/LLM_Serving_Implementation.py` and run `python main.py`. The
-  LLM Serving form has an **Accuracy** tab (5 Tiny* + OpenOrca, full or
-  subset) and a **Performance** tab (ShareGPT, OpenOrca or CrossCodeEval;
-  closed loop, offline or open loop at a target RPS). A short usage guide is shown in the log pane when
-  the GUI opens.
-- **CLI**: run a config without the GUI, for example
-
-  ```bash
-  python llm_cli/run_llm_serving.py llm_cli/configs/performance.json
-  ```
-
-See `llm_cli/README.md` for the example configs, every config key, the result
-files, and how to plug in a non-HTTP serving SDK.
+LLM Serving benchmarks a model behind a serving endpoint (for example an
+OpenAI-compatible vLLM or SGLang server): answer accuracy and serving
+performance, from the GUI (`python main.py`) or the command line
+(`python llm_cli/run_llm_serving.py`). Dataset preparation, running, every
+config key, the result files, custom backends and power measurement are
+described in [LLM_Serving_README.md](LLM_Serving_README.md).
 
 ### 🔗 Additional Support: Remote GUI Guide
 
