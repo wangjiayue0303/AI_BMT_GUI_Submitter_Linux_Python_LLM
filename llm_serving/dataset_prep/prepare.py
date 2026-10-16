@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """Convert downloaded LLM Serving datasets into AI-BMT JSONL files.
 
-Download commands and usage: ../LLM_Serving_README.md (Section 3)
+Download commands and usage: ../README.md (Section 3)
 Preprocessing rules (AI-BMT development docs): docs/step7/dataset_preprocessing.md
 
 Run from AI_BMT_GUI_Submitter_Linux_Python/:
-    python llm_dataset_prep/prepare.py --dataset accuracy
-    python llm_dataset_prep/prepare.py --dataset performance --tokenizer meta-llama/Llama-3.1-8B-Instruct
-    python llm_dataset_prep/prepare.py --dataset openorca_performance --tokenizer <model ID or path>
-    python llm_dataset_prep/prepare.py --dataset vlm     # MMVP (vision-language models only)
+    python llm_serving/dataset_prep/prepare.py --dataset accuracy
+    python llm_serving/dataset_prep/prepare.py --dataset performance --tokenizer meta-llama/Llama-3.1-8B-Instruct
+    python llm_serving/dataset_prep/prepare.py --dataset openorca_performance --tokenizer <model ID or path>
+    python llm_serving/dataset_prep/prepare.py --dataset vlm     # MMVP (vision-language models only)
 
 Directory layout (created if missing):
     Dataset/LLM/raw/            downloaded files (input)
@@ -24,7 +24,7 @@ from sources import crosscodeeval, mmvp, openorca, sharegpt, tiny_benchmarks
 
 
 SCRIPT_DIR = Path(__file__).resolve().parent
-LLM_DATASET_DIR = SCRIPT_DIR.parent / "Dataset" / "LLM"
+LLM_DATASET_DIR = SCRIPT_DIR.parents[1] / "Dataset" / "LLM"
 DEFAULT_RAW_DIR = LLM_DATASET_DIR / "raw"
 DEFAULT_OUT_DIR = LLM_DATASET_DIR / "preprocessed"
 DATASET_IDS = list(tiny_benchmarks.DATASETS) + ["openorca"]
@@ -147,8 +147,8 @@ def main():
         print("Source file not found:", file=sys.stderr)
         for path in missing:
             print(f"  {path}", file=sys.stderr)
-        print("Download it first with: bash llm_dataset_prep/download.sh "
-              "(see Section 3.2 of LLM_Serving_README.md), or pass --raw <dir>.", file=sys.stderr)
+        print("Download it first with: bash llm_serving/dataset_prep/download.sh "
+              "(see Section 3.2 of llm_serving/README.md), or pass --raw <dir>.", file=sys.stderr)
         return 1
 
     accuracy_tasks = [task for task in args.tasks if task not in PERFORMANCE_IDS + VLM_IDS]

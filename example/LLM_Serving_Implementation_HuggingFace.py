@@ -23,6 +23,12 @@ from transformers import (
 from GUI_Mananger import ExecuteGUI, bmt
 
 
+def _request_params(backend_config):
+    """The request params file (llm_serving/request_params.json by default) as a
+    dict, without the fields the benchmark sets."""
+    return json.loads(backend_config.requestParamsJson) if backend_config.requestParamsJson else {}
+
+
 class _StopWhenCancelled(StoppingCriteria):
     """Ends generate() early once the user presses Stop in AI-BMT."""
 
@@ -130,11 +136,7 @@ class HuggingFaceLocalServing_With_Telemetry(bmt.AI_BMT_LLM_Serving_Interface):
 
     def _tokenize_chat(self, backend_config, messages):
         """Apply the model's chat template, like an OpenAI-compatible server."""
-        template_kwargs = (
-            json.loads(backend_config.chatTemplateKwargsJson)
-            if backend_config.chatTemplateKwargsJson
-            else {}
-        )
+        template_kwargs = _request_params(backend_config).get("chat_template_kwargs") or {}
         text = self.tokenizer.apply_chat_template(
             [{"role": message.role, "content": message.content} for message in messages],
             add_generation_prompt=True,
@@ -159,11 +161,15 @@ class HuggingFaceLocalServing_With_Telemetry(bmt.AI_BMT_LLM_Serving_Interface):
         # vLLM / SGLang do for performance runs.
         if backend_config.sendIgnoreEos or backend_config.sendMinTokens:
             kwargs["min_new_tokens"] = max_tokens
-        # temperature=0 is the benchmark's deterministic greedy setting.
-        if backend_config.temperature > 0:
-            kwargs.update({"do_sample": True, "temperature": backend_config.temperature})
-            if backend_config.topK > 0:
-                kwargs["top_k"] = backend_config.topK
+        # Sampling settings from the request params file; temperature 0 (the
+        # default) is greedy decoding.
+        params = _request_params(backend_config)
+        temperature = params.get("temperature", 0.0)
+        if temperature > 0:
+            kwargs.update({"do_sample": True, "temperature": temperature})
+            for name in ("top_k", "top_p", "repetition_penalty"):
+                if params.get(name) is not None and not (name == "top_k" and params[name] < 1):
+                    kwargs[name] = params[name]
         else:
             kwargs["do_sample"] = False
         return kwargs

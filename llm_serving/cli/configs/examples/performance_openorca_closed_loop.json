@@ -9,9 +9,7 @@
   "total_sample_count": 1000,
   "concurrency": 32,
   "http_backend": {
-    "api_server": "http://localhost:8001/v1",
-    "temperature": 0.0,
-    "top_k": 1
+    "api_server": "http://localhost:8001/v1"
   },
-  "output_dir": "llm_cli/output/performance_openorca_closed_loop"
+  "output_dir": "llm_serving/cli/output/performance_openorca_closed_loop"
 }

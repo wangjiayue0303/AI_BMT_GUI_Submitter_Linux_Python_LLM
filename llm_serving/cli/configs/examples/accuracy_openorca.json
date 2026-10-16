@@ -1,0 +1,16 @@
+{
+  "task": "LLM_Serving",
+  "mode": "ai_bmt_cli_llm_serving",
+  "run_mode": "accuracy",
+  "scenario": "closed_loop",
+  "model_path": "google/gemma-4-12B-it",
+  "accuracy_input_paths": [
+    "Dataset/LLM/preprocessed/openorca.jsonl"
+  ],
+  "accuracy_scope": "openorca",
+  "concurrency": 32,
+  "http_backend": {
+    "api_server": "http://localhost:8001/v1"
+  },
+  "output_dir": "llm_serving/cli/output/accuracy_openorca"
+}

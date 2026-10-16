@@ -2,3 +2,5 @@
 pyarrow
 # Performance datasets only (sharegpt, crosscodeeval, openorca_performance): tokenizers and chat templates.
 transformers
+# openorca_baseline.py only: cross ROUGE between the runs (the version the C++ ROUGE is ported from).
+rouge_score==0.1.2

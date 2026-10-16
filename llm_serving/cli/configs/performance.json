@@ -8,10 +8,16 @@
   "input_path": "Dataset/LLM/preprocessed/sharegpt.gemma-4-12B-it.jsonl",
   "total_sample_count": 1000,
   "concurrency": 32,
+  "max_sequence_length": 0,
+  "warmup_request_count": 0,
+  "power_measurement_enabled": false,
+  "power_sampling_interval_ms": 1000,
   "http_backend": {
     "api_server": "http://localhost:8001/v1",
-    "temperature": 0.0,
-    "top_k": 1
+    "request_timeout_s": 7200,
+    "send_ignore_eos": true,
+    "send_min_tokens": true
   },
-  "output_dir": "llm_cli/output/performance_sharegpt_closed_loop"
+  "request_params_path": "llm_serving/request_params.json",
+  "output_dir": "llm_serving/cli/output/performance"
 }

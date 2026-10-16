@@ -1,7 +1,7 @@
 """Run one LLM Serving benchmark from the CLI (the GUI equivalent is main.py).
 
 Usage:
-  python llm_cli/run_llm_serving.py [CONFIG]
+  python llm_serving/cli/run_llm_serving.py [CONFIG]
 
 Like main.py, this file chooses what to benchmark:
 - create_interface(): the serving backend, by default the built-in
@@ -17,7 +17,7 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-PACKAGE_ROOT = HERE.parent
+PACKAGE_ROOT = HERE.parents[1]
 sys.path.insert(0, str(PACKAGE_ROOT / "bin"))
 sys.path.insert(0, str(PACKAGE_ROOT))
 
@@ -26,14 +26,14 @@ sys.path.insert(0, str(PACKAGE_ROOT))
 #from example.LLM_Serving_Implementation_HuggingFace import create_huggingface_interface  # noqa: E402
 import ai_bmt_interface_python as bmt  # noqa: E402
 from example.LLM_Serving_Implementation import create_openai_chat_completions_interface  # noqa: E402
-#from llm_serving_telemetry import FuriosaTelemetryMeter, NvidiaGPUTelemetryMeter  # noqa: E402
+#from llm_serving.telemetry import FuriosaTelemetryMeter, NvidiaGPUTelemetryMeter  # noqa: E402
 
 
 DEFAULT_CONFIG_PATH = HERE / "configs" / "performance.json"
 
 
 def create_telemetry_meter():
-    """The power meter (llm_serving_telemetry.py), or None for no power readings."""
+    """The power meter (llm_serving/telemetry.py), or None for no power readings."""
     return None
     #return FuriosaTelemetryMeter(device_ids=[0])
     #return NvidiaGPUTelemetryMeter(device_ids=[0])
@@ -75,7 +75,7 @@ def main():
     interface = create_interface(meter)
     if meter is None and power_enabled(args.config):
         print("Note: power_measurement_enabled is set but no telemetry meter is attached "
-              "(create_telemetry_meter() in llm_cli/run_llm_serving.py); "
+              "(create_telemetry_meter() in llm_serving/cli/run_llm_serving.py); "
               "the run will have no power readings.", file=sys.stderr)
     # The C++ report already ends with the result block and the file paths.
     run(args.config, interface)

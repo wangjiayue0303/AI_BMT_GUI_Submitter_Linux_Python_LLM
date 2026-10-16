@@ -1,0 +1,606 @@
+# AI-BMT LLM Serving
+
+This guide describes the LLM Serving benchmark in AI-BMT, including
+environment setup, dataset preparation, GUI-based accuracy and performance
+evaluation, and result interpretation. Additional sections cover power
+measurement, CLI usage and custom backends.
+
+- [Quickstart](#1-quickstart)
+- [GUI settings](#2-gui-settings)
+- [Prepare datasets](#3-prepare-datasets)
+- [Measure performance](#4-measure-performance)
+- [Read results](#5-read-results)
+- [Measure power](#6-measure-power)
+- [CLI (optional)](#7-cli-optional)
+- [Config reference (CLI)](#8-config-reference-cli)
+- [Custom backend (optional)](#9-custom-backend-optional)
+- [Troubleshooting](#10-troubleshooting)
+
+## 1. Quickstart
+
+Run a 100-question accuracy evaluation in the GUI using an OpenAI-compatible
+serving endpoint.
+
+### Check the requirements
+
+- Use the Linux x86_64 runtime package. Python 3.12 is recommended for dataset
+  preparation and the benchmark; the packaged benchmark supports Python
+  3.8–3.13. See the [package setup instructions](../ReadMe.md) for system
+  dependencies and remote GUI access.
+- Start your model's serving endpoint. It must support streaming
+  `/v1/chat/completions` and list the model at `GET <api_server>/models`.
+- Open a terminal in `AI_BMT_GUI_Submitter_Linux_Python/` and run the commands
+  below from this directory.
+
+### Prepare the datasets
+
+```bash
+export LD_LIBRARY_PATH="$PWD/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+python -m pip install -U huggingface_hub
+python -m pip install -r llm_serving/dataset_prep/requirements.txt
+bash llm_serving/dataset_prep/download.sh accuracy
+python llm_serving/dataset_prep/prepare.py --dataset accuracy
+```
+
+The prepared files are written to `Dataset/LLM/preprocessed/`.
+
+### Launch and configure the GUI
+
+```bash
+python main.py
+```
+
+The supplied `main.py` selects the built-in OpenAI-compatible backend.
+In the GUI, configure the first run as follows:
+
+| Location | Setting | Value |
+|---|---|---|
+| Model and backend | Model | The exact model name returned by your server's `/models` endpoint |
+| Model and backend | API server | The server's base URL, for example `http://localhost:8001/v1` |
+| Accuracy | Datasets folder | Select `Dataset/LLM/preprocessed` with Browse… |
+| Accuracy | Scope | Subset (100) |
+| Accuracy | Concurrency | 32, or a lower value supported by the server |
+| Accuracy | Include MMVP | Leave unchecked for a text-model evaluation |
+| Benchmark controls | Skip Database Upload | Select to run locally without signing in |
+
+Keep **Request params** set to `llm_serving/request_params.json` if the
+endpoint supports the supplied generation parameters. See
+[Request parameters](#request-parameters) for endpoint-specific settings.
+An OpenOrca **Baseline GT** is optional; `Not found: dataset GT only.` allows
+the evaluation to proceed with the dataset reference answers.
+
+### Run and inspect the results
+
+Click **Start LLM Serving Benchmark**. The log pane displays validation,
+progress and the final scores. This scope evaluates 10 questions from each
+of the five TinyBenchmarks tasks and 50 OpenOrca questions, for 100 in total.
+
+A completed run saves `summary.json` under
+`Logs/llm-serving/<timestamp>/`. The log pane lists the output location.
+See [Read results](#5-read-results) for score and metric definitions.
+
+## 2. GUI settings
+
+Use the **Accuracy** and **Performance** tabs to select the evaluation type.
+The **Model and backend** settings apply to both tabs.
+
+### Model and output settings
+
+| Setting | Purpose |
+|---|---|
+| **Model** | Model name exposed by the serving endpoint |
+| **API server** | OpenAI-compatible base URL |
+| **Request params** | JSON file containing generation parameters; select a file with **Browse…** |
+| **Also save per-request details (details.json)** | Save individual responses and timings alongside the summary |
+
+### Request parameters
+
+Use **Request params** to select a JSON file containing generation settings.
+The supplied `llm_serving/request_params.json` contains:
+
+```json
+{
+  "temperature": 0.0,
+  "top_k": 1,
+  "chat_template_kwargs": {"enable_thinking": false}
+}
+```
+
+Adjust these fields to match the serving endpoint. The report lists the
+effective generation parameters; **Also save per-request details** records
+them in `details.json` as well.
+
+The benchmark reserves `model`, `messages`, `max_tokens`,
+`max_completion_tokens`, `min_tokens`, `ignore_eos`, `stream`, `stream_options`
+and `n`. Reserved fields in this file are ignored with a warning. Configure
+the workload through the GUI's accuracy and performance controls.
+
+### Accuracy settings
+
+| Setting | Purpose |
+|---|---|
+| **Datasets folder** | Directory containing the prepared accuracy files; **Files** reports any missing inputs |
+| **Scope** | Select **Subset (100)**, **Full (700)**, **TinyBenchmarks (500)** or **OpenOrca (200)** |
+| **Baseline GT** | Optional model-generated OpenOrca reference; see [OpenOrca baseline](#35-openorca-baseline-optional) |
+| **Include MMVP** | Add image questions for vision-language models |
+| **Concurrency** | Maximum number of accuracy requests in flight |
+
+Select the scope before checking the file status. The selected scope
+determines the required files and number of questions; see
+[Accuracy scope and scoring](#34-accuracy-scope-and-scoring).
+
+### Performance settings
+
+| Setting | Purpose |
+|---|---|
+| **Dataset**, **Dataset file** | Select ShareGPT, OpenOrca or CrossCodeEval and its tokenizer-specific input file |
+| **Input / output tokens** | Select request lengths for CrossCodeEval |
+| **Scenario** | Select **Closed loop**, **Offline** or **Open loop** |
+| **Concurrency** | Requests in flight for closed loop |
+| **Max in flight** | Maximum simultaneous requests for offline or open loop |
+| **Target RPS**, **Arrivals**, **Seed** | Configure open-loop request rate and arrival schedule; the seed applies to Poisson arrivals |
+| **Total sample count**, **Warmup count** | Measured requests and optional warmup requests |
+| **Max sequence length** | Server context limit; longer ShareGPT and OpenOrca requests are skipped |
+| **Force output length** | Send `ignore_eos` and `min_tokens` when supported by the endpoint |
+| **Power measurement** | Enable sampling from an attached telemetry meter and select the sampling interval |
+
+The GUI displays controls relevant to the selected dataset and scenario.
+Follow [Measure performance](#4-measure-performance) to prepare the input
+and configure a performance run.
+
+Use **Start LLM Serving Benchmark** to begin and **Stop BMT** to cancel an
+active run. For local evaluation, keep **Skip Database Upload** selected.
+
+## 3. Prepare datasets
+
+### 3.1 Files and directories
+
+| Directory | Content |
+|---|---|
+| `Dataset/LLM/raw/` | Downloaded source datasets |
+| `Dataset/LLM/preprocessed/` | Prepared benchmark inputs |
+| `Dataset/LLM/preprocessed/mmvp/` | Images referenced by `mmvp.jsonl` |
+| `Dataset/LLM/baseline/` | Optional OpenOrca model references |
+
+Accuracy inputs are model-independent files such as `tinyMMLU.jsonl` and
+`openorca.jsonl`. Performance inputs include a tokenizer name, for example
+`sharegpt.gemma-4-12B-it.jsonl`. Use the tokenizer of the model being measured
+when preparing performance inputs.
+
+### 3.2 Download
+
+Select the datasets required for your evaluation:
+
+```bash
+bash llm_serving/dataset_prep/download.sh accuracy
+bash llm_serving/dataset_prep/download.sh performance
+bash llm_serving/dataset_prep/download.sh vlm
+```
+
+| Selection | Datasets |
+|---|---|
+| `accuracy` | tinyMMLU, tinyAI2_arc, tinyGSM8k, tinyWinogrande, tinyHellaswag and OpenOrca |
+| `performance` | ShareGPT, CrossCodeEval and OpenOrca |
+| `vlm` | MMVP for vision-language accuracy evaluation |
+
+The script also accepts individual IDs, such as `openorca` or `sharegpt`.
+With no arguments, it downloads all text datasets. Repeat an interrupted
+command to resume downloading.
+
+### 3.3 Preprocess
+
+Install `llm_serving/dataset_prep/requirements.txt` in the Python environment
+used for preprocessing. Convert the downloaded accuracy inputs:
+
+```bash
+python llm_serving/dataset_prep/prepare.py --dataset accuracy
+```
+
+For MMVP, download `vlm` first, then run:
+
+```bash
+python llm_serving/dataset_prep/prepare.py --dataset vlm
+```
+
+This creates `mmvp.jsonl` and its image directory. Select the prepared
+folder in the GUI and enable **Include MMVP**. The serving model must accept
+image inputs.
+
+| Preprocessing option | Description |
+|---|---|
+| `--dataset` | `accuracy`, `performance`, `vlm`, or an individual ID such as `tinyMMLU`, `sharegpt` or `openorca_performance` |
+| `--tokenizer` | One or more Hugging Face model IDs or local tokenizer directories; required for performance inputs |
+| `--raw` | Source directory; default `Dataset/LLM/raw` |
+| `--out` | Destination directory; default `Dataset/LLM/preprocessed` |
+
+Performance preparation is covered in [Measure performance](#4-measure-performance).
+
+### 3.4 Accuracy scope and scoring
+
+Choose a scope and provide the corresponding dataset files:
+
+| Scope | TinyBenchmarks | OpenOrca | Total questions | Additional MMVP questions |
+|---|---|---|---|---|
+| `subset` | First 10 per task | First 50 | 100 | 20 |
+| `full` | 100 per task | First 200 | 700 | 300 |
+| `tinybenchmarks` | 100 per task | — | 500 | 300 |
+| `openorca` | — | First 200 | 200 | 300 |
+
+Totals refer to the supplied preprocessing outputs. Compare accuracy results
+using the same scope and task set.
+
+| Task | Scoring | Maximum output tokens |
+|---|---|---|
+| tinyMMLU, tinyAI2_arc, tinyHellaswag, tinyWinogrande | Exact match on the extracted option letter | 8 |
+| tinyGSM8k | Numeric match on the extracted final answer | 512 |
+| OpenOrca | Mean ROUGE-1, ROUGE-2, ROUGE-L and ROUGE-Lsum F1, scaled to 0–100 | 1,024 |
+| MMVP | Question accuracy and pair accuracy; both questions must be correct for a correct pair | 8 |
+
+For choice and numeric tasks, responses without an extractable answer count
+as incorrect and appear under `No answer` in the report.
+
+### 3.5 OpenOrca baseline (optional)
+
+OpenOrca reports ROUGE against its dataset reference answers (**dataset
+GT**). To compare a deployment with the same model on a reference platform,
+provide model-generated reference answers (**baseline GT**). The report then
+shows both sets of ROUGE scores.
+
+To generate a baseline, prepare `openorca.jsonl` and start an
+OpenAI-compatible endpoint for the reference model:
+
+```bash
+python llm_serving/dataset_prep/openorca_baseline.py \
+    --api-server http://reference-host:8000/v1 \
+    --model google/gemma-4-12B-it \
+    --engine-note "Reference engine, hardware and precision"
+```
+
+The generator uses 200 questions with `temperature: 0`, `top_k: 1`,
+`max_tokens: 1024` and `chat_template_kwargs: {"enable_thinking": false}`.
+It writes `openorca.gemma-4-12B-it.jsonl` and a companion `.meta.json` under
+`Dataset/LLM/baseline/`. Keep both files together.
+
+| Option | Description |
+|---|---|
+| `--api-server`, `--model` | Required: reference endpoint and served model name |
+| `--engine-note` | Optional: reference engine, hardware and settings |
+| `--gt-concurrency` | Requests in flight during generation; default 1 |
+| `--repeat` | Generation runs; default 1; the first run becomes the baseline |
+| `--compare-concurrency` | Optional: concurrency for additional runs after saving the baseline |
+| `--compare-repeat` | Comparison runs; default 2; requires `--compare-concurrency` |
+
+Select the generated `.jsonl` file with **Browse…** in **Baseline GT**.
+The default path uses the final component of the configured model name.
+If the file is absent, the GUI displays `Not found: dataset GT only.` and
+continues with dataset GT scores.
+
+The baseline must cover the selected questions and match their content.
+Missing metadata or mismatched questions cause a validation error. When
+changing models, check manually selected paths: the GUI retains them, and
+model identity is not validated automatically.
+
+For optional reference comparisons, add
+`--compare-concurrency 16 --compare-repeat 2` to the generation command.
+The accuracy report includes the saved experiment's sample count,
+concurrency, status and two ROUGE-L means:
+
+| Field | Meaning |
+|---|---|
+| `Baseline match` | Mean score of completed comparison runs against the saved baseline |
+| `Repeat match` | Mean score across all pairs of completed comparison runs |
+
+Reference scores retain the saved experiment's sample count even when the
+current run uses a smaller scope. Missing scores are omitted; `Repeat match`
+requires at least two completed runs. ROUGE measures text overlap; these
+reference scores do not define a deployment pass threshold.
+
+## 4. Measure performance
+
+Performance inputs require the target model's tokenizer. For gated
+repositories, obtain access and run `hf auth login` before preprocessing.
+Use the same Hugging Face cache environment (`HF_HOME` or `HF_HUB_CACHE`)
+during preprocessing and benchmark execution.
+
+Prepare ShareGPT for the example model:
+
+```bash
+bash llm_serving/dataset_prep/download.sh sharegpt
+python llm_serving/dataset_prep/prepare.py --dataset sharegpt \
+    --tokenizer google/gemma-4-12B-it
+```
+
+This creates `Dataset/LLM/preprocessed/sharegpt.gemma-4-12B-it.jsonl`.
+Replace the tokenizer ID with your model's ID or local tokenizer directory.
+To prepare all performance datasets, download `performance` and use
+`--dataset performance` instead.
+
+Disable prefix caching on the server before performance measurement.
+In the GUI, configure a closed-loop evaluation:
+
+1. Enter the served model name and endpoint URL under **Model and backend**.
+2. Open **Performance** and select **ShareGPT (multi-turn chat)** in **Dataset**.
+3. Use **Browse…** next to **Dataset file** to select the prepared `.jsonl`.
+4. Select **Closed loop** in **Scenario**. Set **Concurrency** to 32 and
+   **Total sample count** to 1,000 as an initial workload, adjusting the
+   concurrency to the server's capacity.
+5. Set **Max sequence length** to the server's context limit. Leave
+   **Warmup count** at 0 and **Power measurement** disabled for the first run.
+6. Select **Skip Database Upload** and click **Start LLM Serving Benchmark**.
+
+Inspect throughput and latency in the log pane. The report recommends a
+sample count when a longer evaluation is needed.
+
+### Select a load scenario
+
+| Scenario | Load | Measurements |
+|---|---|---|
+| **Closed loop** | Keep **Concurrency** requests in flight | Throughput, TTFT, E2E latency and estimated ITL |
+| **Offline** | Submit requests as capacity becomes available, up to **Max in flight** | Throughput |
+| **Open loop** | Send requests at **Target RPS**, independently of completions | Throughput and steady-stage latency metrics |
+
+![Request timelines comparing Closed loop, Offline and Open loop](assets/scenario-timelines.svg)
+
+The figure uses a simplified server with two processing slots and a
+first-come-first-served queue. Each request has the same service time across
+scenarios; its end-to-end latency also includes time waiting in the server
+queue. Yellow segments show queueing, colored segments show service, and
+dots mark sends. The right column lists illustrative request latencies.
+
+- **Closed loop:** With concurrency two, a completion triggers the next send.
+  In this example, requests can start service immediately.
+- **Offline:** The full workload is sent at the start. Requests beyond the
+  server's processing capacity queue, increasing their latency. These
+  request latencies illustrate scheduling; the Offline benchmark reports
+  aggregate throughput.
+- **Open loop:** Requests are sent once per second independently of earlier
+  completions. A request queues at the server if both processing slots are
+  busy, so later requests can have longer latency.
+
+Offline and Open loop have enough client **Max in flight** capacity in this
+example. This limit controls outstanding requests, rather than the server's
+processing capacity. If the client limit is reached, sending can also be
+delayed; Open loop latency includes that delay from the planned arrival.
+
+These are illustrative queueing timings, not measured LLM results. Actual
+service time can also change with load and server batching; a scenario does
+not imply a fixed latency or a universal latency ranking.
+
+For closed loop, **Total sample count** must exceed `4 × Concurrency`: the
+first and last `2 × Concurrency` requests are excluded from latency statistics.
+For open loop, also select **Arrivals** (**Constant** or **Poisson**) and
+**Max in flight**. **Seed** controls the Poisson arrival schedule.
+
+ShareGPT and OpenOrca use prompt and output lengths from the prepared files.
+For CrossCodeEval, select **Input / output tokens**. The combined length
+must fit within **Max sequence length** when a limit is set.
+
+Performance runs shorter than 600 seconds complete with a warning and a
+recommended request count. If open-loop load overloads the server or its
+steady-stage measurement window is too short, steady-stage metrics are
+omitted. Reduce **Target RPS** for an overloaded server.
+
+## 5. Read results
+
+| Entry point | Report | Result directory |
+|---|---|---|
+| GUI | Log pane | `Logs/llm-serving/<timestamp>/` |
+| CLI | Terminal | `output_dir` |
+
+Every successful run writes `summary.json` with aggregate scores, metrics
+and identifying settings. Fields that do not apply are `null`. Select
+**Also save per-request details (details.json)** to save individual outputs,
+timing and request parameters alongside the summary.
+
+For OpenOrca, `openorca_rouge*` fields use dataset GT.
+`openorca_baseline_rouge*` fields use baseline GT and are `null` when no
+baseline is configured. Compare baseline scores using the same baseline.
+
+### Performance metrics
+
+| Metric | Interpretation |
+|---|---|
+| Output tok/s | Generated tokens per second |
+| TTFT | Time to the first non-empty streamed text fragment |
+| E2E latency | Time from request start to completion; open loop includes time since planned arrival |
+| ITL (estimated) | Average time per token after the first: `(completion time − first-token time) / (output tokens − 1)` |
+| Output tok/s/W | Output throughput divided by measured average device power |
+
+The benchmark checks locally counted output tokens against the server's
+reported usage. A difference greater than 1% produces a warning.
+
+### Upload eligibility
+
+The result heading indicates whether a completed measurement meets the
+upload criteria. Accuracy runs are eligible. Performance runs require:
+
+- At least 600 seconds of measurement.
+- A valid steady-stage window without overload for open loop.
+- No suspected prefix-cache use.
+- No output-length mismatches.
+
+LLM Serving results are saved locally in this release; database upload is
+unavailable. A failed run reports its stage and error instead of producing
+a successful summary.
+
+## 6. Measure power
+
+Attach a telemetry meter in `main.py`, then enable **Power measurement**
+on the GUI's **Performance** tab and select the sampling interval.
+
+| Meter | Dependency |
+|---|---|
+| `NvidiaGPUTelemetryMeter` | `nvidia-ml-py` |
+| `FuriosaTelemetryMeter` | `furiosa_smi_py` |
+
+In `main.py`, enable the meter import and pass the meter to the interface
+factory, for example:
+
+```python
+from llm_serving.telemetry import NvidiaGPUTelemetryMeter
+
+interface = create_openai_chat_completions_interface(
+    NvidiaGPUTelemetryMeter(device_ids=[0])
+)
+```
+
+Power is sampled only during the measured performance workload. Results
+include average device power, output tokens per second per watt and
+available temperature readings. If sampling fails, the run continues with a
+warning. For other devices, implement `measure()` in a subclass of
+`LLMServingTelemetryMeter`; see [telemetry.py](telemetry.py).
+
+## 7. CLI (optional)
+
+Use the CLI for scripted runs or in environments without a graphical interface.
+
+Run commands from `AI_BMT_GUI_Submitter_Linux_Python/`. Relative paths in
+JSON configurations resolve against this working directory, not the JSON
+file's directory. Pass a configuration to the CLI:
+
+```bash
+python llm_serving/cli/run_llm_serving.py llm_serving/cli/configs/accuracy.json
+```
+
+The CLI prints the report and saves results to `output_dir`. Without a
+configuration argument, it uses `llm_serving/cli/configs/performance.json`.
+
+| Configuration | Workload |
+|---|---|
+| [accuracy.json](cli/configs/accuracy.json) | Full text accuracy |
+| [performance.json](cli/configs/performance.json) | Closed-loop ShareGPT performance |
+| [accuracy_subset.json](cli/configs/examples/accuracy_subset.json) | 100-question text accuracy |
+| [accuracy_tinybenchmarks.json](cli/configs/examples/accuracy_tinybenchmarks.json) | TinyBenchmarks only |
+| [accuracy_openorca.json](cli/configs/examples/accuracy_openorca.json) | OpenOrca only |
+| [accuracy_subset_mmvp.json](cli/configs/examples/accuracy_subset_mmvp.json) | Subset accuracy plus 20 MMVP questions |
+| [performance_sharegpt_closed_loop.json](cli/configs/examples/performance_sharegpt_closed_loop.json) | Closed-loop ShareGPT |
+| [performance_sharegpt_offline.json](cli/configs/examples/performance_sharegpt_offline.json) | Offline ShareGPT |
+| [performance_sharegpt_open_loop.json](cli/configs/examples/performance_sharegpt_open_loop.json) | Open-loop ShareGPT |
+
+The [examples directory](cli/configs/examples) also contains closed-loop and
+offline configurations for OpenOrca and CrossCodeEval. Update model,
+endpoint and input paths before running an example.
+
+For CLI power measurement, enable the meter import and return it from
+`create_telemetry_meter()` in `llm_serving/cli/run_llm_serving.py`, then set
+`power_measurement_enabled` to `true` in the configuration.
+
+## 8. Config reference (CLI)
+
+This reference applies to CLI JSON configurations. Use JSON without comments
+and include only fields for the selected run mode and scenario. Unknown and
+inapplicable fields cause validation errors.
+
+### Common settings
+
+| Field | Requirement or default |
+|---|---|
+| `task` | Required: `LLM_Serving` |
+| `mode` | Required: `ai_bmt_cli_llm_serving` |
+| `run_mode` | `accuracy` or `performance`; default `performance` |
+| `scenario` | Required: `closed_loop`, `offline` or `open_loop`; accuracy requires `closed_loop` |
+| `model_path` | Required: served model name, or model identifier used by a custom backend |
+| `http_backend.api_server` | Required: HTTP/HTTPS base URL; the built-in backend requires the model to appear at `/models` |
+| `http_backend.request_timeout_s` | Default 7200 seconds |
+| `request_params_path` | Default `llm_serving/request_params.json` |
+| `output_dir` | Required: result directory |
+| `save_details` | Default `false`; set `true` to save per-request details |
+
+### 8.1 Accuracy settings
+
+| Field | Requirement or default |
+|---|---|
+| `accuracy_input_paths` | Required: list of prepared files for the selected scope |
+| `accuracy_scope` | `full` (default), `subset`, `tinybenchmarks` or `openorca` |
+| `concurrency` | Required: requests in flight, at least 1 |
+| `include_mmvp` | Default `false`; when enabled, also include `mmvp.jsonl` in `accuracy_input_paths` |
+| `openorca_baseline_path` | Optional: baseline `.jsonl` with companion `.meta.json`; available for scopes containing OpenOrca |
+
+For MMVP, add `Dataset/LLM/preprocessed/mmvp.jsonl` to
+`accuracy_input_paths` as well as enabling `include_mmvp`. For dataset-only
+OpenOrca evaluation, omit `openorca_baseline_path`; an empty or nonexistent
+baseline path is an error.
+
+### 8.2 Performance settings
+
+| Field | Requirement or default |
+|---|---|
+| `performance_dataset` | Required: `sharegpt`, `openorca` or `crosscodeeval` |
+| `input_path` | Required: tokenizer-specific input file |
+| `total_sample_count` | Required: measured request count, at least 1 |
+| `max_sequence_length` | Maximum prompt plus output tokens; default 0 (no limit) |
+| `tokenizer_path` | Optional: local `tokenizer.json` file or directory containing it; otherwise use the dataset tokenizer in the local Hugging Face cache |
+| `warmup_request_count` | Default 0; accepted range 0–100,000 |
+| `power_measurement_enabled` | Default `false`; requires an attached meter |
+| `power_sampling_interval_ms` | `100`, `500` or `1000` (default) |
+| `http_backend.send_ignore_eos` | Default `true`; request generation past EOS |
+| `http_backend.send_min_tokens` | Default `true`; request the target minimum output length |
+
+Scenario-specific fields:
+
+| Scenario | Fields |
+|---|---|
+| `closed_loop` | `concurrency`: required, at least 1 |
+| `offline` | `offline_max_in_flight`: default 256, at least 1 |
+| `open_loop` | `target_rps`: required, greater than 0 and at most 100,000; `arrival_distribution`: required, `constant` or `poisson`; `arrival_seed`: default 42; `open_loop_max_in_flight`: default 1024, at least 1 |
+
+CrossCodeEval also requires both length settings; omit them for other datasets:
+
+| Field | Supported values |
+|---|---|
+| `target_input_tokens` | 256, 512, 1024, 2048, 4096, 8192 |
+| `target_output_tokens` | 64, 128, 256, 512, 1024, 2048, 4096, 8192 |
+
+The built-in backend uses `ignore_eos` and `min_tokens` to request the target
+output length. Disable the corresponding options for endpoints that reject
+these fields. Output-length mismatches affect upload eligibility.
+
+### 8.3 Request parameters
+
+Set `request_params_path` to the generation parameters file. The default is
+`llm_serving/request_params.json`. File contents and reserved fields are
+described under [Request parameters](#request-parameters).
+
+## 9. Custom backend (optional)
+
+The built-in backend requires an OpenAI-compatible endpoint. For a local
+model or another serving API, select or implement a Python backend:
+
+| File | Use |
+|---|---|
+| [LLM_Serving_Implementation.py](../example/LLM_Serving_Implementation.py) | Template for a custom serving API |
+| [LLM_Serving_Implementation_HuggingFace.py](../example/LLM_Serving_Implementation_HuggingFace.py) | Local Hugging Face backend for text models; requires `torch` and `transformers` |
+
+For the Hugging Face example, enable its import and factory call in
+`main.py` for the GUI, or `create_interface()` in
+`llm_serving/cli/run_llm_serving.py` for the CLI. Import PyTorch-based backends
+before `GUI_Mananger` or `ai_bmt_interface_python`.
+
+A custom backend subclasses `bmt.AI_BMT_LLM_Serving_Interface`. Its
+`inferLLMServingRequest(backend_config, request, observer)` callback must:
+
+- Apply the model's chat template to `request.messages`; MMVP messages also
+  contain absolute image paths in `images`.
+- Apply `request.maxTokens`, falling back to `backend_config.maxTokens` when
+  unset, and supported fields in `backend_config.requestParamsJson`.
+- Honor `sendIgnoreEos` and `sendMinTokens` where supported.
+- Pass each non-empty text fragment to `observer.onTextDelta()` and return
+  `LLMServingRequestUsage`.
+- Stop and raise an exception when `observer.isCancelled()` becomes true.
+
+For backends without an HTTP endpoint, the CLI still requires a valid
+`api_server` URL as a configuration placeholder.
+
+## 10. Troubleshooting
+
+| Symptom | Action |
+|---|---|
+| `hf` command not found | Install `huggingface_hub` in the active Python environment. |
+| Dataset source file missing | Download the selected dataset before running `prepare.py`; check `--raw` if using another directory. |
+| Model not listed by the server | Check **Model** against the endpoint's `/models` response and confirm **API server**. |
+| Unsupported request parameter | Remove or adjust the field in the request parameters file to match the endpoint. |
+| `tokenizer.json` not found | Use the same Hugging Face cache environment for preprocessing and the GUI; the CLI also accepts `tokenizer_path`. |
+| Closed-loop request count rejected | Set **Total sample count** greater than `4 × Concurrency`. |
+| Baseline validation fails | Check the selected **Baseline GT** file, companion `.meta.json`, question coverage and model. |
+| Power metrics absent | Attach a meter, install its dependency and enable power measurement. |
+| GUI asks for login | Select **Skip Database Upload** for a local run. |

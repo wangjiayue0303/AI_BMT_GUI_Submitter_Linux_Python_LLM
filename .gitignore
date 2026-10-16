@@ -2,12 +2,15 @@ Model/*
 Dataset/*
 __pycache__
 Logs/
-llm_cli/output/*
+llm_serving/cli/output/*
 /wjy_backup/
 /bin/libAI_BMT_GUI_Library.so
 
 # Local-only tests
 /tests/
 
-# Local experiment configs and scripts (outputs go to llm_cli/output/)
-llm_cli/experiments/
+# Local experiment configs and scripts (outputs go to llm_serving/cli/output/)
+llm_serving/cli/experiments/
+
+# One-off local multi-model OpenOrca experiment
+/llm_serving/dataset_prep/run_openorca_baselines_local.py

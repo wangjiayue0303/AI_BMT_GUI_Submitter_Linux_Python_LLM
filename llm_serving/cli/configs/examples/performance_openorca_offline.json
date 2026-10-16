@@ -8,9 +8,7 @@
   "input_path": "Dataset/LLM/preprocessed/openorca.gemma-4-12B-it.jsonl",
   "total_sample_count": 1000,
   "http_backend": {
-    "api_server": "http://localhost:8001/v1",
-    "temperature": 0.0,
-    "top_k": 1
+    "api_server": "http://localhost:8001/v1"
   },
-  "output_dir": "llm_cli/output/performance_openorca_offline"
+  "output_dir": "llm_serving/cli/output/performance_openorca_offline"
 }

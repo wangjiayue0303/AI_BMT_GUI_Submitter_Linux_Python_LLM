@@ -10,9 +10,7 @@
   "arrival_distribution": "poisson",
   "total_sample_count": 2600,
   "http_backend": {
-    "api_server": "http://localhost:8001/v1",
-    "temperature": 0.0,
-    "top_k": 1
+    "api_server": "http://localhost:8001/v1"
   },
-  "output_dir": "llm_cli/output/performance_sharegpt_open_loop"
+  "output_dir": "llm_serving/cli/output/performance_sharegpt_open_loop"
 }

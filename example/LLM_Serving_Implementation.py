@@ -35,10 +35,12 @@ class LLM_Serving_Implementation(bmt.AI_BMT_LLM_Serving_Interface):
         MMVP with ``include_mmvp``; read the files yourself, like the
         ``image_path`` of the CV tasks; empty for text): send it to the vendor's chat API, which
         applies the model's chat template. Use ``request.maxTokens`` when it is
-        not ``None``, otherwise ``backend_config.maxTokens``. If the vendor
-        template supports it, honor ``backend_config.chatTemplateKwargsJson``
-        (JSON text, empty when disabled), which defaults to
-        ``{"enable_thinking":false}``.
+        not ``None``, otherwise ``backend_config.maxTokens``.
+        ``backend_config.requestParamsJson`` is the request params file
+        (``llm_serving/request_params.json`` by default) as JSON text: apply
+        the fields the vendor API understands (sampling settings,
+        ``chat_template_kwargs``, ...); the fields the benchmark sets (model,
+        messages, max_tokens, stream, ...) are already removed.
 
         ``observer`` belongs to the AI-BMT scenario engine. Call
         ``observer.onTextDelta(delta)`` once for every non-empty text fragment
@@ -84,7 +86,7 @@ class OpenAI_Chat_Completions_With_Telemetry(
 
 
 def create_openai_chat_completions_interface(telemetry_meter=None):
-    """The built-in HTTP backend; telemetry_meter: an llm_serving_telemetry
+    """The built-in HTTP backend; telemetry_meter: an llm_serving.telemetry
     meter for power readings, or None.
 
     Use LLM_Serving_Implementation instead only for a non-standard serving API.

@@ -129,9 +129,9 @@ python main.py
 LLM Serving benchmarks a model behind a serving endpoint (for example an
 OpenAI-compatible vLLM or SGLang server): answer accuracy and serving
 performance, from the GUI (`python main.py`) or the command line
-(`python llm_cli/run_llm_serving.py`). Dataset preparation, running, every
+(`python llm_serving/cli/run_llm_serving.py`). Dataset preparation, running, every
 config key, the result files, custom backends and power measurement are
-described in [LLM_Serving_README.md](LLM_Serving_README.md).
+described in [llm_serving/README.md](llm_serving/README.md).
 
 ### 🔗 Additional Support: Remote GUI Guide
 

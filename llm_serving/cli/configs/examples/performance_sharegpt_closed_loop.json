@@ -1,0 +1,15 @@
+{
+  "task": "LLM_Serving",
+  "mode": "ai_bmt_cli_llm_serving",
+  "run_mode": "performance",
+  "scenario": "closed_loop",
+  "model_path": "google/gemma-4-12B-it",
+  "performance_dataset": "sharegpt",
+  "input_path": "Dataset/LLM/preprocessed/sharegpt.gemma-4-12B-it.jsonl",
+  "total_sample_count": 1000,
+  "concurrency": 32,
+  "http_backend": {
+    "api_server": "http://localhost:8001/v1"
+  },
+  "output_dir": "llm_serving/cli/output/performance_sharegpt_closed_loop"
+}

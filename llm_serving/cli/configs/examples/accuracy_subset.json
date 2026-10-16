@@ -12,17 +12,10 @@
     "Dataset/LLM/preprocessed/tinyWinogrande.jsonl",
     "Dataset/LLM/preprocessed/openorca.jsonl"
   ],
-  "accuracy_scope": "full",
-  "include_mmvp": false,
+  "accuracy_scope": "subset",
   "concurrency": 32,
   "http_backend": {
-    "api_server": "http://localhost:8001/v1",
-    "temperature": 0.0,
-    "top_k": 1,
-    "chat_template_kwargs": {
-      "enable_thinking": false
-    },
-    "request_timeout_s": 7200
+    "api_server": "http://localhost:8001/v1"
   },
-  "output_dir": "llm_cli/output/accuracy"
+  "output_dir": "llm_serving/cli/output/accuracy_subset"
 }

@@ -13,7 +13,7 @@ from GUI_Mananger import ExecuteGUI, bmt
 #from example.LLM_Implementation_HuggingFace_Decoder import LLM_Implementation_HuggingFace_Decoder
 #from example.LLM_Implementation_HuggingFace_Bert import LLM_Implementation_HuggingFace_Bert
 from example.LLM_Serving_Implementation import create_openai_chat_completions_interface
-#from llm_serving_telemetry import FuriosaTelemetryMeter, NvidiaGPUTelemetryMeter
+#from llm_serving.telemetry import FuriosaTelemetryMeter, NvidiaGPUTelemetryMeter
 
 if __name__ == "__main__":
     # -- For Single Task --

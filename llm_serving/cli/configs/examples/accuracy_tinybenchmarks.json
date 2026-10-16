@@ -9,15 +9,12 @@
     "Dataset/LLM/preprocessed/tinyAI2_arc.jsonl",
     "Dataset/LLM/preprocessed/tinyGSM8k.jsonl",
     "Dataset/LLM/preprocessed/tinyHellaswag.jsonl",
-    "Dataset/LLM/preprocessed/tinyWinogrande.jsonl",
-    "Dataset/LLM/preprocessed/openorca.jsonl"
+    "Dataset/LLM/preprocessed/tinyWinogrande.jsonl"
   ],
-  "accuracy_scope": "subset",
+  "accuracy_scope": "tinybenchmarks",
   "concurrency": 32,
   "http_backend": {
-    "api_server": "http://localhost:8001/v1",
-    "temperature": 0.0,
-    "top_k": 1
+    "api_server": "http://localhost:8001/v1"
   },
-  "output_dir": "llm_cli/output/accuracy_subset"
+  "output_dir": "llm_serving/cli/output/accuracy_tinybenchmarks"
 }

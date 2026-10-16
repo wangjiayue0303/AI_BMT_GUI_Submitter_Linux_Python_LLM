@@ -2,18 +2,18 @@
 # Download the LLM Serving datasets at the revisions AI-BMT pins.
 #
 # Usage (from AI_BMT_GUI_Submitter_Linux_Python/):
-#   bash llm_dataset_prep/download.sh                       # all text datasets (accuracy + performance)
-#   bash llm_dataset_prep/download.sh accuracy              # the 6 accuracy datasets
-#   bash llm_dataset_prep/download.sh performance           # ShareGPT, CrossCodeEval and OpenOrca
-#   bash llm_dataset_prep/download.sh vlm                   # MMVP (vision-language models only)
-#   bash llm_dataset_prep/download.sh tinyMMLU openorca     # selected datasets
+#   bash llm_serving/dataset_prep/download.sh                       # all text datasets (accuracy + performance)
+#   bash llm_serving/dataset_prep/download.sh accuracy              # the 6 accuracy datasets
+#   bash llm_serving/dataset_prep/download.sh performance           # ShareGPT, CrossCodeEval and OpenOrca
+#   bash llm_serving/dataset_prep/download.sh vlm                   # MMVP (vision-language models only)
+#   bash llm_serving/dataset_prep/download.sh tinyMMLU openorca     # selected datasets
 #
 # Files are written to Dataset/LLM/raw/ in the submitter folder.
 # Set DATA_RAW to download somewhere else.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-SUBMITTER_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+SUBMITTER_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
 DATA_RAW="${DATA_RAW:-$SUBMITTER_DIR/Dataset/LLM/raw}"
 
 ACCURACY=(tinyMMLU tinyAI2_arc tinyGSM8k tinyWinogrande tinyHellaswag openorca)
@@ -140,7 +140,7 @@ done
 echo
 echo "Done. Files are in: $DATA_RAW"
 if [[ " ${datasets[*]} " == *" mmvp "* ]]; then
-    echo "Next: python llm_dataset_prep/prepare.py --dataset vlm"
+    echo "Next: python llm_serving/dataset_prep/prepare.py --dataset vlm"
 else
-    echo "Next: python llm_dataset_prep/prepare.py --dataset accuracy"
+    echo "Next: python llm_serving/dataset_prep/prepare.py --dataset accuracy"
 fi

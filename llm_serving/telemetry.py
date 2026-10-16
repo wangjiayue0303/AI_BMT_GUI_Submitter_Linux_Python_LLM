@@ -5,7 +5,7 @@ interface, in main.py for the GUI:
 
     interface = create_openai_chat_completions_interface(FuriosaTelemetryMeter(device_ids=[0]))
 
-or in create_telemetry_meter() of llm_cli/run_llm_serving.py for the CLI.
+or in create_telemetry_meter() of llm_serving/cli/run_llm_serving.py for the CLI.
 Without a meter the benchmark runs normally; with power measurement enabled it
 only adds a warning that no device was found.
 
