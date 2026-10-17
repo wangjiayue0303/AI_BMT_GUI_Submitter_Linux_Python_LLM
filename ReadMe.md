@@ -1,16 +1,17 @@
 > **Last Updated:** 2026-10-18 (Version 3.0.0-alpha.1)
 ---
 ## 1. Environment
-- ISA(Instruction Set Architecture) : AMD64(x86_64)
-- OS : Ubuntu 22.04 LTS, 24.04 LTS
+- ISA(Instruction Set Architecture) : AMD64(x86_64), ARM64(aarch64)
+- OS : Ubuntu 22.04 LTS or newer, e.g. 22.04 LTS, 24.04 LTS (the runtime needs glibc 2.34 or newer)
 - Python Version: **3.8.X ~ 3.13.X supported**
 
 ### Download
-The AI-BMT runtime (`bin/`, `lib/`, `plugins/`) depends on the CPU architecture and is not stored in this repository. Download the package for your architecture from the [Releases](https://github.com/wangjiayue0303/AI_BMT_GUI_Submitter_Linux_Python/releases) page. The package contains this Python code together with the runtime, for all supported Python versions.
+The AI-BMT runtime (`bin/`, `lib/`, `plugins/`) depends on the CPU architecture and is not stored in this repository. Download the package for your architecture from the [Releases](https://github.com/wangjiayue0303/AI_BMT_GUI_Submitter_Linux_Python/releases) page: `uname -m` prints `x86_64` or `aarch64`. The package contains this Python code together with the runtime, for all supported Python versions.
 ```bash
-sha256sum -c AI_BMT_GUI_Submitter_Linux_Python-<version>-linux-x86_64.tar.gz.sha256
-tar -xzf AI_BMT_GUI_Submitter_Linux_Python-<version>-linux-x86_64.tar.gz
-cd AI_BMT_GUI_Submitter_Linux_Python-<version>-linux-x86_64
+ARCH=$(uname -m)
+sha256sum -c AI_BMT_GUI_Submitter_Linux_Python-<version>-linux-$ARCH.tar.gz.sha256
+tar -xzf AI_BMT_GUI_Submitter_Linux_Python-<version>-linux-$ARCH.tar.gz
+cd AI_BMT_GUI_Submitter_Linux_Python-<version>-linux-$ARCH
 ```
 `RELEASE_INFO` in the package records the release version and the build of the runtime.
 If you work from a clone of this repository instead, copy `bin/`, `lib/` and `plugins/` from the package of the same version into the clone.

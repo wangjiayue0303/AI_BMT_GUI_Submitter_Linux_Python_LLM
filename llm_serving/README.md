@@ -23,14 +23,16 @@ serving endpoint.
 
 ### Check the requirements
 
-- Use the Linux x86_64 runtime package. Python 3.12 is recommended for dataset
-  preparation and the benchmark; the packaged benchmark supports Python
-  3.8–3.13. See the [package setup instructions](../ReadMe.md) for system
+- Use the runtime package for your architecture (Linux x86_64 or aarch64).
+  Python 3.12 is recommended for dataset preparation and the benchmark; the
+  packaged benchmark supports Python 3.8–3.13. See the
+  [package setup instructions](../ReadMe.md) for downloading the package, system
   dependencies and remote GUI access.
 - Start your model's serving endpoint. It must support streaming
   `/v1/chat/completions` and list the model at `GET <api_server>/models`.
-- Open a terminal in `AI_BMT_GUI_Submitter_Linux_Python/` and run the commands
-  below from this directory.
+- Open a terminal in the extracted package directory
+  (`AI_BMT_GUI_Submitter_Linux_Python-<version>-linux-<arch>/`) and run the
+  commands below from there.
 
 ### Prepare the datasets
 
