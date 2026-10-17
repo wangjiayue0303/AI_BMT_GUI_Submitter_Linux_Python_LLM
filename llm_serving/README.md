@@ -226,8 +226,10 @@ Choose a scope and provide the corresponding dataset files:
 | `tinybenchmarks` | 100 per task | — | 500 | 300 |
 | `openorca` | — | First 200 | 200 | 300 |
 
-Totals refer to the supplied preprocessing outputs. Compare accuracy results
-using the same scope and task set.
+Totals refer to the supplied preprocessing outputs. Provide exactly the files
+of the selected scope (plus `mmvp.jsonl` with MMVP): a missing file or a file
+from another scope is a validation error, so results with the same scope are
+always comparable.
 
 | Task | Scoring | Maximum output tokens |
 |---|---|---|
@@ -270,15 +272,20 @@ It writes `openorca.gemma-4-12B-it.jsonl` and a companion `.meta.json` under
 | `--compare-concurrency` | Optional: concurrency for additional runs after saving the baseline |
 | `--compare-repeat` | Comparison runs; default 2; requires `--compare-concurrency` |
 
-Select the generated `.jsonl` file with **Browse…** in **Baseline GT**.
-The default path uses the final component of the configured model name.
-If the file is absent, the GUI displays `Not found: dataset GT only.` and
-continues with dataset GT scores.
+**Baseline GT** defaults to `Dataset/LLM/baseline/openorca.<name>.jsonl`,
+where `<name>` is the final component of **Model**; a baseline generated
+under the default name is found automatically. To use another file, select
+it with **Browse…**. **Reset** returns to the default path, and changing
+**Model** does the same, because a baseline belongs to one model. If the
+file is absent, the GUI displays `Not found: dataset GT only.` and continues
+with dataset GT scores.
 
-The baseline must cover the selected questions and match their content.
-Missing metadata or mismatched questions cause a validation error. When
-changing models, check manually selected paths: the GUI retains them, and
-model identity is not validated automatically.
+The baseline must come from the same model, cover the selected questions and
+match their content. Models are compared by the final component of their
+names, so `furiosa-ai/Llama-3.1-8B-Instruct` matches a baseline made with
+`meta-llama/Llama-3.1-8B-Instruct`. The GUI shows `Model mismatch` before the
+run starts; a mismatched model, missing metadata or mismatched questions
+cause a validation error.
 
 For optional reference comparisons, add
 `--compare-concurrency 16 --compare-repeat 2` to the generation command.
@@ -409,19 +416,20 @@ baseline is configured. Compare baseline scores using the same baseline.
 The benchmark checks locally counted output tokens against the server's
 reported usage. A difference greater than 1% produces a warning.
 
+A failed run reports its stage and error instead of producing a successful
+summary.
+
 ### Upload eligibility
 
-The result heading indicates whether a completed measurement meets the
-upload criteria. Accuracy runs are eligible. Performance runs require:
+LLM Serving results are saved locally in this release; database upload is
+unavailable, so keep **Skip Database Upload** selected. The result heading
+already indicates whether a measurement would meet the upload criteria.
+Accuracy runs are eligible. Performance runs require:
 
 - At least 600 seconds of measurement.
 - A valid steady-stage window without overload for open loop.
 - No suspected prefix-cache use.
 - No output-length mismatches.
-
-LLM Serving results are saved locally in this release; database upload is
-unavailable. A failed run reports its stage and error instead of producing
-a successful summary.
 
 ## 6. Measure power
 
@@ -467,7 +475,7 @@ configuration argument, it uses `llm_serving/cli/configs/performance.json`.
 
 | Configuration | Workload |
 |---|---|
-| [accuracy.json](cli/configs/accuracy.json) | Full text accuracy |
+| [accuracy.json](cli/configs/accuracy.json) | Full text accuracy; [examples/accuracy_full.json](cli/configs/examples/accuracy_full.json) runs the same workload with defaults omitted |
 | [performance.json](cli/configs/performance.json) | Closed-loop ShareGPT performance |
 | [accuracy_subset.json](cli/configs/examples/accuracy_subset.json) | 100-question text accuracy |
 | [accuracy_tinybenchmarks.json](cli/configs/examples/accuracy_tinybenchmarks.json) | TinyBenchmarks only |
@@ -510,7 +518,7 @@ inapplicable fields cause validation errors.
 
 | Field | Requirement or default |
 |---|---|
-| `accuracy_input_paths` | Required: list of prepared files for the selected scope |
+| `accuracy_input_paths` | Required: exactly the prepared files of the selected scope, plus `mmvp.jsonl` with `include_mmvp` |
 | `accuracy_scope` | `full` (default), `subset`, `tinybenchmarks` or `openorca` |
 | `concurrency` | Required: requests in flight, at least 1 |
 | `include_mmvp` | Default `false`; when enabled, also include `mmvp.jsonl` in `accuracy_input_paths` |
@@ -571,10 +579,58 @@ model or another serving API, select or implement a Python backend:
 | [LLM_Serving_Implementation.py](../example/LLM_Serving_Implementation.py) | Template for a custom serving API |
 | [LLM_Serving_Implementation_HuggingFace.py](../example/LLM_Serving_Implementation_HuggingFace.py) | Local Hugging Face backend for text models; requires `torch` and `transformers` |
 
-For the Hugging Face example, enable its import and factory call in
-`main.py` for the GUI, or `create_interface()` in
-`llm_serving/cli/run_llm_serving.py` for the CLI. Import PyTorch-based backends
-before `GUI_Mananger` or `ai_bmt_interface_python`.
+### Switch to the local Hugging Face backend
+
+Use an environment with `torch` and `transformers`. No HTTP server is needed.
+Choose the entry point you use; GUI and CLI select their backends separately.
+
+1. In `main.py` (GUI) or `llm_serving/cli/run_llm_serving.py` (CLI), uncomment
+   the Hugging Face import at the top of the file:
+
+   ```python
+   from example.LLM_Serving_Implementation_HuggingFace import create_huggingface_interface
+   ```
+
+   Keep it **before** `GUI_Mananger` or `ai_bmt_interface_python`: importing
+   PyTorch after the AI-BMT module crashes the process.
+
+2. **GUI:** in `main.py`, comment out
+   `interface = create_openai_chat_completions_interface()` and use the
+   Hugging Face line instead:
+
+   ```python
+   interface = create_huggingface_interface(device="cuda:0")
+   ```
+
+   The commented example in `main.py` also passes a telemetry meter; keep it
+   only if you have set up power measurement as in
+   [Measure power](#6-measure-power).
+
+3. **CLI:** in `create_interface()`, comment out the
+   `create_openai_chat_completions_interface` return and uncomment the
+   `create_huggingface_interface` return below it.
+
+Launch from the submitter package directory, for example on GPU 1:
+
+```bash
+CUDA_VISIBLE_DEVICES=1 python main.py
+# Or use the CLI with an edited configuration:
+CUDA_VISIBLE_DEVICES=1 python llm_serving/cli/run_llm_serving.py \
+    llm_serving/cli/configs/examples/accuracy_subset.json
+```
+
+Set **Model** in the GUI or `model_path` in JSON to the Hugging Face model
+ID or local model directory. Start with **Subset**, concurrency 1 and MMVP
+disabled. In CLI JSON, set `concurrency` to `1`. Each HF `generate()` call
+uses batch size 1; increasing concurrency does not automatically batch the
+requests. Performance inputs must use the selected model's tokenizer.
+
+The GUI disables **API server** for custom backends. Its saved address is
+unused by this HF example; CLI JSON still requires a valid placeholder such
+as `"http_backend": {"api_server": "http://localhost:8001/v1"}`. The report
+identifies a custom backend without printing HTTP server settings.
+
+### Implement another backend
 
 A custom backend subclasses `bmt.AI_BMT_LLM_Serving_Interface`. Its
 `inferLLMServingRequest(backend_config, request, observer)` callback must:
@@ -588,9 +644,6 @@ A custom backend subclasses `bmt.AI_BMT_LLM_Serving_Interface`. Its
   `LLMServingRequestUsage`.
 - Stop and raise an exception when `observer.isCancelled()` becomes true.
 
-For backends without an HTTP endpoint, the CLI still requires a valid
-`api_server` URL as a configuration placeholder.
-
 ## 10. Troubleshooting
 
 | Symptom | Action |
@@ -601,6 +654,9 @@ For backends without an HTTP endpoint, the CLI still requires a valid
 | Unsupported request parameter | Remove or adjust the field in the request parameters file to match the endpoint. |
 | `tokenizer.json` not found | Use the same Hugging Face cache environment for preprocessing and the GUI; the CLI also accepts `tokenizer_path`. |
 | Closed-loop request count rejected | Set **Total sample count** greater than `4 × Concurrency`. |
+| `accuracy_scope '…' needs …` or `… does not include …` | Provide exactly the files of the selected scope in `accuracy_input_paths`. |
+| `OpenOrca baseline GT was made with model …` | Use the baseline of the model being measured, or press **Reset** in the GUI. |
 | Baseline validation fails | Check the selected **Baseline GT** file, companion `.meta.json`, question coverage and model. |
+| `Config field 'http_backend.temperature' moved …` | Move `temperature`, `top_k` and `chat_template_kwargs` from older configurations into the request parameters file. |
 | Power metrics absent | Attach a meter, install its dependency and enable power measurement. |
 | GUI asks for login | Select **Skip Database Upload** for a local run. |
