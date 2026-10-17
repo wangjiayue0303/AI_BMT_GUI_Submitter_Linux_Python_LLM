@@ -1,9 +1,19 @@
-> **Last Updated:** 2026-05-09 (Version 2.8)
+> **Last Updated:** 2026-10-18 (Version 3.0.0-alpha.1)
 ---
 ## 1. Environment
 - ISA(Instruction Set Architecture) : AMD64(x86_64)
 - OS : Ubuntu 22.04 LTS, 24.04 LTS
 - Python Version: **3.8.X ~ 3.13.X supported**
+
+### Download
+The AI-BMT runtime (`bin/`, `lib/`, `plugins/`) depends on the CPU architecture and is not stored in this repository. Download the package for your architecture from the [Releases](../../releases) page. The package contains this Python code together with the runtime, for all supported Python versions.
+```bash
+sha256sum -c AI_BMT_GUI_Submitter_Linux_Python-<version>-linux-x86_64.tar.gz.sha256
+tar -xzf AI_BMT_GUI_Submitter_Linux_Python-<version>-linux-x86_64.tar.gz
+cd AI_BMT_GUI_Submitter_Linux_Python-<version>-linux-x86_64
+```
+`RELEASE_INFO` in the package records the release version and the build of the runtime.
+If you work from a clone of this repository instead, copy `bin/`, `lib/` and `plugins/` from the package of the same version into the clone.
 
 ---
 ## 2. Build System Set-up
@@ -118,7 +128,7 @@ class SubmitterImplementation(bmt.AI_BMT_Interface):
 ```
 
 ## 5. Start BMT
-using following commands in `AI_BMT_GUI_Submitter_Linux_Python/` directory.
+using following commands in the extracted package directory (see [Download](#download)).
 ```bash
 export LD_LIBRARY_PATH=$(pwd)/lib
 python main.py
