@@ -6,7 +6,7 @@
 - Python Version: **3.8.X ~ 3.13.X supported**
 
 ### Download
-The AI-BMT runtime (`bin/`, `lib/`, `plugins/`) depends on the CPU architecture and is not stored in this repository. Download the package for your architecture from the [Releases](../../releases) page. The package contains this Python code together with the runtime, for all supported Python versions.
+The AI-BMT runtime (`bin/`, `lib/`, `plugins/`) depends on the CPU architecture and is not stored in this repository. Download the package for your architecture from the [Releases](https://github.com/wangjiayue0303/AI_BMT_GUI_Submitter_Linux_Python/releases) page. The package contains this Python code together with the runtime, for all supported Python versions.
 ```bash
 sha256sum -c AI_BMT_GUI_Submitter_Linux_Python-<version>-linux-x86_64.tar.gz.sha256
 tar -xzf AI_BMT_GUI_Submitter_Linux_Python-<version>-linux-x86_64.tar.gz
