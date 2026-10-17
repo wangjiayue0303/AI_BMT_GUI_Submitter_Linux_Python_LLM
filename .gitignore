@@ -14,3 +14,9 @@ llm_serving/cli/experiments/
 
 # One-off local multi-model OpenOrca experiment
 /llm_serving/dataset_prep/run_openorca_baselines_local.py
+
+
+/bin/
+/lib/
+/plugins/
+/dist/
