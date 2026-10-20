@@ -2,11 +2,10 @@
 # Download the LLM Serving datasets at the revisions AI-BMT pins.
 #
 # Usage (from AI_BMT_GUI_Submitter_Linux_Python/):
-#   bash llm_serving/dataset_prep/download.sh                       # all text datasets (accuracy + performance)
-#   bash llm_serving/dataset_prep/download.sh accuracy              # the 6 accuracy datasets
-#   bash llm_serving/dataset_prep/download.sh performance           # ShareGPT, CrossCodeEval and OpenOrca
-#   bash llm_serving/dataset_prep/download.sh vlm                   # MMVP (vision-language models only)
-#   bash llm_serving/dataset_prep/download.sh tinyMMLU openorca     # selected datasets
+#   bash llm_serving/dataset_prep/download.sh        # every text dataset (accuracy + performance), which
+#                                                    # prepare.py needs together
+#   bash llm_serving/dataset_prep/download.sh vlm    # MMVP (vision-language models only)
+# Repeat an interrupted command to resume.
 #
 # Files are written to Dataset/LLM/raw/ in the submitter folder.
 # Set DATA_RAW to download somewhere else.
@@ -16,9 +15,8 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SUBMITTER_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
 DATA_RAW="${DATA_RAW:-$SUBMITTER_DIR/Dataset/LLM/raw}"
 
-ACCURACY=(tinyMMLU tinyAI2_arc tinyGSM8k tinyWinogrande tinyHellaswag openorca)
-PERFORMANCE=(sharegpt crosscodeeval)
-# Only needed to test vision-language models; not part of "all".
+TEXT=(tinyMMLU tinyAI2_arc tinyGSM8k tinyWinogrande tinyHellaswag openorca sharegpt crosscodeeval)
+# Only needed to test vision-language models; downloaded on request.
 VLM=(mmvp)
 
 download_tinyMMLU() {
@@ -94,40 +92,21 @@ download_mmvp() {
         --local-dir "$DATA_RAW/MMVP"
 }
 
+if [[ $# -eq 0 ]]; then
+    datasets=("${TEXT[@]}")
+elif [[ $# -eq 1 && "$1" == "vlm" ]]; then
+    datasets=("${VLM[@]}")
+else
+    echo "Unknown arguments: $*" >&2
+    echo "Usage: bash llm_serving/dataset_prep/download.sh        (every text dataset: accuracy + performance)" >&2
+    echo "       bash llm_serving/dataset_prep/download.sh vlm    (MMVP, vision-language models only)" >&2
+    exit 1
+fi
+
 if ! command -v hf >/dev/null 2>&1; then
     echo "The 'hf' command was not found. Install it with: pip install -U huggingface_hub" >&2
     exit 1
 fi
-
-if [[ $# -eq 0 ]]; then
-    set -- all
-fi
-
-datasets=()
-for arg in "$@"; do
-    case "$arg" in
-        all)         datasets+=("${ACCURACY[@]}" "${PERFORMANCE[@]}") ;;
-        accuracy)    datasets+=("${ACCURACY[@]}") ;;
-        # The OpenOrca performance files are built from the accuracy download.
-        performance) datasets+=("${PERFORMANCE[@]}" openorca) ;;
-        vlm)         datasets+=("${VLM[@]}") ;;
-        *)
-            if ! declare -F "download_$arg" >/dev/null; then
-                echo "Unknown dataset: $arg" >&2
-                echo "Choose from: all accuracy performance vlm ${ACCURACY[*]} ${PERFORMANCE[*]} ${VLM[*]}" >&2
-                exit 1
-            fi
-            datasets+=("$arg")
-            ;;
-    esac
-done
-
-# Keep the first occurrence of each dataset (e.g. "accuracy performance").
-unique=()
-for name in "${datasets[@]}"; do
-    [[ " ${unique[*]} " == *" $name "* ]] || unique+=("$name")
-done
-datasets=("${unique[@]}")
 
 mkdir -p "$DATA_RAW"
 total=${#datasets[@]}
@@ -139,8 +118,4 @@ done
 
 echo
 echo "Done. Files are in: $DATA_RAW"
-if [[ " ${datasets[*]} " == *" mmvp "* ]]; then
-    echo "Next: python llm_serving/dataset_prep/prepare.py --dataset vlm"
-else
-    echo "Next: python llm_serving/dataset_prep/prepare.py --dataset accuracy"
-fi
+echo "Next: python llm_serving/dataset_prep/prepare.py --tokenizer <model ID or path> [<model> ...]"

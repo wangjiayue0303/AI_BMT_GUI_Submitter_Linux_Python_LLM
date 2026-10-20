@@ -303,7 +303,7 @@ def main():
     api_server = args.api_server.rstrip("/")
     _, name = tokenizer_utils.tokenizer_identity(args.model)
     if not DATASET_PATH.is_file():
-        sys.exit(f"{DATASET_PATH} not found; run: python llm_serving/dataset_prep/prepare.py --dataset accuracy")
+        sys.exit(f"{DATASET_PATH} not found; run: python llm_serving/dataset_prep/prepare.py --tokenizer {args.model}")
     with open(DATASET_PATH, encoding="utf-8") as f:
         rows = [json.loads(line) for line in f if line.strip()]
     if not rows:

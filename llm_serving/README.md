@@ -40,10 +40,12 @@ serving endpoint.
 export LD_LIBRARY_PATH="$PWD/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 python -m pip install -U huggingface_hub
 python -m pip install -r llm_serving/dataset_prep/requirements.txt
-bash llm_serving/dataset_prep/download.sh accuracy
-python llm_serving/dataset_prep/prepare.py --dataset accuracy
+bash llm_serving/dataset_prep/download.sh
+python llm_serving/dataset_prep/prepare.py --tokenizer <model ID>
 ```
 
+`--tokenizer` takes the Hugging Face ID (or local tokenizer directory) of the
+model you will benchmark; for gated repositories, run `hf auth login` first.
 The prepared files are written to `Dataset/LLM/preprocessed/`.
 
 ### Launch and configure the GUI
@@ -126,6 +128,8 @@ the workload through the GUI's accuracy and performance controls.
 | **Baseline GT** | Optional model-generated OpenOrca reference; see [OpenOrca baseline](#35-openorca-baseline-optional) |
 | **Include MMVP** | Add image questions for vision-language models |
 | **Concurrency** | Maximum number of accuracy requests in flight |
+| **Max sequence length** | Optional server context limit; questions whose prompt plus maximum output tokens exceed it are not sent and score as wrong |
+| **Lengths file** | `accuracy_lengths.<model>.json` with the question lengths, filled in from the model name; select another with **Browse…** or restore the default with **Reset** |
 
 Select the scope before checking the file status. The selected scope
 determines the required files and number of questions; see
@@ -171,47 +175,47 @@ when preparing performance inputs.
 
 ### 3.2 Download
 
-Select the datasets required for your evaluation:
-
 ```bash
-bash llm_serving/dataset_prep/download.sh accuracy
-bash llm_serving/dataset_prep/download.sh performance
-bash llm_serving/dataset_prep/download.sh vlm
+bash llm_serving/dataset_prep/download.sh        # every text dataset
+bash llm_serving/dataset_prep/download.sh vlm    # MMVP, vision-language models only
 ```
 
-| Selection | Datasets |
+| Command | Datasets |
 |---|---|
-| `accuracy` | tinyMMLU, tinyAI2_arc, tinyGSM8k, tinyWinogrande, tinyHellaswag and OpenOrca |
-| `performance` | ShareGPT, CrossCodeEval and OpenOrca |
-| `vlm` | MMVP for vision-language accuracy evaluation |
+| `download.sh` | tinyMMLU, tinyAI2_arc, tinyGSM8k, tinyWinogrande, tinyHellaswag, OpenOrca, ShareGPT and CrossCodeEval: everything `prepare.py` needs, for accuracy and performance alike |
+| `download.sh vlm` | MMVP for vision-language accuracy evaluation |
 
-The script also accepts individual IDs, such as `openorca` or `sharegpt`.
-With no arguments, it downloads all text datasets. Repeat an interrupted
-command to resume downloading.
+Repeat an interrupted command to resume downloading.
 
 ### 3.3 Preprocess
 
 Install `llm_serving/dataset_prep/requirements.txt` in the Python environment
-used for preprocessing. Convert the downloaded accuracy inputs:
+used for preprocessing. One command prepares every dataset for the models
+you will benchmark:
 
 ```bash
-python llm_serving/dataset_prep/prepare.py --dataset accuracy
+python llm_serving/dataset_prep/prepare.py --tokenizer <model ID> [<model ID> ...]
 ```
 
-For MMVP, download `vlm` first, then run:
+| Output | Written for | Contents |
+|---|---|---|
+| `tiny*.jsonl`, `openorca.jsonl` | every model (shared) | Accuracy questions |
+| `mmvp.jsonl`, `mmvp/` | every model (shared) | MMVP questions and images, when MMVP was downloaded |
+| `openorca.<model>.jsonl` | each tokenizer | OpenOrca performance input |
+| `sharegpt.<model>.jsonl`, `crosscodeeval.<model>.jsonl` | each tokenizer | ShareGPT and CrossCodeEval performance inputs |
+| `accuracy_lengths.<model>.json` | each tokenizer | Prompt length of every accuracy question, chat template included (and image tokens for MMVP), used by **Max sequence length** in accuracy runs |
 
-```bash
-python llm_serving/dataset_prep/prepare.py --dataset vlm
-```
-
-This creates `mmvp.jsonl` and its image directory. Select the prepared
-folder in the GUI and enable **Include MMVP**. The serving model must accept
+Every text dataset is required (`download.sh`); `prepare.py` stops and lists
+any that are missing. MMVP is optional: without its download it is skipped
+with a note. For MMVP, download
+`vlm` first and pass the vision-language model's tokenizer: its image tokens
+are counted with the model's Hugging Face processor. Select the prepared
+folder in the GUI and enable **Include MMVP**; the serving model must accept
 image inputs.
 
 | Preprocessing option | Description |
 |---|---|
-| `--dataset` | `accuracy`, `performance`, `vlm`, or an individual ID such as `tinyMMLU`, `sharegpt` or `openorca_performance` |
-| `--tokenizer` | One or more Hugging Face model IDs or local tokenizer directories; required for performance inputs |
+| `--tokenizer` | Required: one or more Hugging Face model IDs or local tokenizer directories |
 | `--raw` | Source directory; default `Dataset/LLM/raw` |
 | `--out` | Destination directory; default `Dataset/LLM/preprocessed` |
 
@@ -311,18 +315,16 @@ repositories, obtain access and run `hf auth login` before preprocessing.
 Use the same Hugging Face cache environment (`HF_HOME` or `HF_HUB_CACHE`)
 during preprocessing and benchmark execution.
 
-Prepare ShareGPT for the example model:
+Prepare the inputs for the example model:
 
 ```bash
-bash llm_serving/dataset_prep/download.sh sharegpt
-python llm_serving/dataset_prep/prepare.py --dataset sharegpt \
-    --tokenizer google/gemma-4-12B-it
+bash llm_serving/dataset_prep/download.sh
+python llm_serving/dataset_prep/prepare.py --tokenizer google/gemma-4-12B-it
 ```
 
-This creates `Dataset/LLM/preprocessed/sharegpt.gemma-4-12B-it.jsonl`.
-Replace the tokenizer ID with your model's ID or local tokenizer directory.
-To prepare all performance datasets, download `performance` and use
-`--dataset performance` instead.
+This creates `Dataset/LLM/preprocessed/sharegpt.gemma-4-12B-it.jsonl`, with
+the OpenOrca and CrossCodeEval inputs and the accuracy files. Replace the
+tokenizer ID with your model's ID or local tokenizer directory.
 
 Disable prefix caching on the server before performance measurement.
 In the GUI, configure a closed-loop evaluation:
@@ -525,6 +527,13 @@ inapplicable fields cause validation errors.
 | `concurrency` | Required: requests in flight, at least 1 |
 | `include_mmvp` | Default `false`; when enabled, also include `mmvp.jsonl` in `accuracy_input_paths` |
 | `openorca_baseline_path` | Optional: baseline `.jsonl` with companion `.meta.json`; available for scopes containing OpenOrca |
+| `max_sequence_length` | Optional server context limit; default 0 (no limit). Questions whose prompt plus their task's maximum output tokens exceed it are not sent and score as wrong (ROUGE 0 for OpenOrca) |
+| `accuracy_lengths_path` | Required with `max_sequence_length`: `Dataset/LLM/preprocessed/accuracy_lengths.<model>.json`; not read without a limit |
+
+The lengths file must come from the model's tokenizer and the same
+`chat_template_kwargs` as the request parameters. Results with a limit are
+comparable only with results that used the same limit: `summary.json`
+records `max_sequence_length` and `accuracy_filtered_count`.
 
 For MMVP, add `Dataset/LLM/preprocessed/mmvp.jsonl` to
 `accuracy_input_paths` as well as enabling `include_mmvp`. For dataset-only
@@ -538,7 +547,7 @@ baseline path is an error.
 | `performance_dataset` | Required: `sharegpt`, `openorca` or `crosscodeeval` |
 | `input_path` | Required: tokenizer-specific input file |
 | `total_sample_count` | Required: measured request count, at least 1 |
-| `max_sequence_length` | Maximum prompt plus output tokens; default 0 (no limit) |
+| `max_sequence_length` | Maximum prompt plus output tokens; default 0 (no limit). ShareGPT and OpenOrca rows above it are skipped (the report's **Dataset rows** line and `performance_filtered_rows` in `summary.json`); CrossCodeEval rejects an input/output pair above it |
 | `tokenizer_path` | Optional: local `tokenizer.json` file or directory containing it; otherwise use the dataset tokenizer in the local Hugging Face cache |
 | `warmup_request_count` | Default 0; accepted range 0–100,000 |
 | `power_measurement_enabled` | Default `false`; requires an attached meter |
@@ -651,11 +660,13 @@ A custom backend subclasses `bmt.AI_BMT_LLM_Serving_Interface`. Its
 | Symptom | Action |
 |---|---|
 | `hf` command not found | Install `huggingface_hub` in the active Python environment. |
-| Dataset source file missing | Download the selected dataset before running `prepare.py`; check `--raw` if using another directory. |
+| Dataset source file missing | Run `bash llm_serving/dataset_prep/download.sh` (every text dataset) before `prepare.py`, plus `download.sh vlm` for MMVP; check `--raw` if using another directory. |
 | Model not listed by the server | Check **Model** against the endpoint's `/models` response and confirm **API server**. |
 | Unsupported request parameter | Remove or adjust the field in the request parameters file to match the endpoint. |
 | `tokenizer.json` not found | Use the same Hugging Face cache environment for preprocessing and the GUI; the CLI also accepts `tokenizer_path`. |
 | Closed-loop request count rejected | Set **Total sample count** greater than `4 × Concurrency`. |
+| Server rejects a request as longer than its context | Set **Max sequence length** a little below the server's context limit (for example 3968 for 4096): longer requests are then not sent. Accuracy also needs the model's lengths file. |
+| `accuracy_lengths_path …` errors | Rerun `prepare.py --tokenizer <model>`; for MMVP use the vision-language model's tokenizer after downloading `vlm`. |
 | `accuracy_scope '…' needs …` or `… does not include …` | Provide exactly the files of the selected scope in `accuracy_input_paths`. |
 | `OpenOrca baseline GT was made with model …` | Use the baseline of the model being measured, or press **Reset** in the GUI. |
 | Baseline validation fails | Check the selected **Baseline GT** file, companion `.meta.json`, question coverage and model. |
