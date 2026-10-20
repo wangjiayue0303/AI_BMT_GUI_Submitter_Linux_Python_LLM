@@ -1,4 +1,4 @@
-> **Last Updated:** 2026-10-18 (Version 3.0.0-alpha.1)
+> **Last Updated:** 2026-10-20 (Version 3.0.0-alpha.2)
 ---
 ## 1. Environment
 - ISA(Instruction Set Architecture) : AMD64(x86_64), ARM64(aarch64)
