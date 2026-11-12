@@ -231,6 +231,11 @@ Choose a scope and provide the corresponding dataset files:
 | `full` | 100 per task | First 200 | 700 | 300 |
 | `tinybenchmarks` | 100 per task | — | 500 | 300 |
 | `openorca` | — | First 200 | 200 | 300 |
+| `tinymmlu` | tinyMMLU only, 100 | — | 100 | 300 |
+
+`tinymmlu` is a demo scope for slow devices: its summary.json is written
+locally, the report marks it *not eligible for DB upload*, and it is never
+uploaded.
 
 Totals refer to the supplied preprocessing outputs. Provide exactly the files
 of the selected scope (plus `mmvp.jsonl` with MMVP): a missing file or a file
@@ -443,7 +448,7 @@ on the GUI's **Performance** tab and select the sampling interval.
 | Meter | Dependency |
 |---|---|
 | `NvidiaGPUTelemetryMeter` | `nvidia-ml-py` |
-| `FuriosaTelemetryMeter` | `furiosa_smi_py` |
+| `FuriosaTelemetryMeter` | `furiosa-smi` (Furiosa SDK 2026.4+; replaces `furiosa-smi-py`) |
 
 In `main.py`, enable the meter import and pass the meter to the interface
 factory, for example:
@@ -484,6 +489,7 @@ configuration argument, it uses `llm_serving/cli/configs/performance.json`.
 | [accuracy_subset.json](cli/configs/examples/accuracy_subset.json) | 100-question text accuracy |
 | [accuracy_tinybenchmarks.json](cli/configs/examples/accuracy_tinybenchmarks.json) | TinyBenchmarks only |
 | [accuracy_openorca.json](cli/configs/examples/accuracy_openorca.json) | OpenOrca only |
+| [accuracy_tinymmlu.json](cli/configs/examples/accuracy_tinymmlu.json) | tinyMMLU only (100 questions, demo; not uploaded) |
 | [accuracy_subset_mmvp.json](cli/configs/examples/accuracy_subset_mmvp.json) | Subset accuracy plus 20 MMVP questions |
 | [performance_sharegpt_closed_loop.json](cli/configs/examples/performance_sharegpt_closed_loop.json) | Closed-loop ShareGPT |
 | [performance_sharegpt_offline.json](cli/configs/examples/performance_sharegpt_offline.json) | Offline ShareGPT |
@@ -523,7 +529,7 @@ inapplicable fields cause validation errors.
 | Field | Requirement or default |
 |---|---|
 | `accuracy_input_paths` | Required: exactly the prepared files of the selected scope, plus `mmvp.jsonl` with `include_mmvp` |
-| `accuracy_scope` | `full` (default), `subset`, `tinybenchmarks` or `openorca` |
+| `accuracy_scope` | `full` (default), `subset`, `tinybenchmarks`, `openorca` or `tinymmlu` (demo, never uploaded) |
 | `concurrency` | Required: requests in flight, at least 1 |
 | `include_mmvp` | Default `false`; when enabled, also include `mmvp.jsonl` in `accuracy_input_paths` |
 | `openorca_baseline_path` | Optional: baseline `.jsonl` with companion `.meta.json`; available for scopes containing OpenOrca |

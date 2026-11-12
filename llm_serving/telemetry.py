@@ -74,28 +74,28 @@ class LLMServingTelemetryMeter(ABC):
 
 
 class FuriosaTelemetryMeter(LLMServingTelemetryMeter):
-    """Furiosa NPUs through furiosa_smi_py; device_ids=None reads every device."""
+    """Furiosa NPUs through furiosa_smi (Furiosa SDK 2026.4+);
+    device_ids=None reads every device."""
 
     def __init__(self, device_ids: Optional[Iterable[int]] = None):
-        import furiosa_smi_py
+        # SDK 2026.4 replaced furiosa-smi-py with furiosa-smi and removed the
+        # explicit init() call.
+        import furiosa_smi
 
-        furiosa_smi_py.init()
-        available = list(furiosa_smi_py.list_devices())
+        available = list(furiosa_smi.list_devices())
         if not available:
             raise RuntimeError("No Furiosa NPU devices found.")
 
         self._device_ids = (
             list(device_ids) if device_ids is not None else list(range(len(available)))
         )
-        # Furiosa DevicePy objects are thread-bound.  AI-BMT invokes measure()
-        # from its telemetry sampling thread, so do not retain the handles
-        # created while the GUI is being initialized on the main thread.
-        self._furiosa_smi_py = furiosa_smi_py
+        self._furiosa_smi = furiosa_smi
 
     def measure(self):
-        # Acquire handles on the sampling thread.  Reusing DevicePy instances
-        # from __init__ causes Furiosa's unsendable-object assertion to panic.
-        available = list(self._furiosa_smi_py.list_devices())
+        # Acquire handles on the sampling thread rather than reusing the ones
+        # from __init__ (main thread); the older furiosa_smi_py handles were
+        # thread-bound and panicked when used from another thread.
+        available = list(self._furiosa_smi.list_devices())
         samples = []
         for device_id in self._device_ids:
             if device_id >= len(available):
@@ -113,7 +113,7 @@ class FuriosaTelemetryMeter(LLMServingTelemetryMeter):
         return samples
 
     def close(self):
-        # furiosa_smi_py has no matching shutdown API for its module-level init().
+        # furiosa_smi has no shutdown API.
         pass
 
 

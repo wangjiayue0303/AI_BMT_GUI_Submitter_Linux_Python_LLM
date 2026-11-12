@@ -26,7 +26,7 @@ sys.path.insert(0, str(PACKAGE_ROOT))
 #from example.LLM_Serving_Implementation_HuggingFace import create_huggingface_interface  # noqa: E402
 import ai_bmt_interface_python as bmt  # noqa: E402
 from example.LLM_Serving_Implementation import create_openai_chat_completions_interface  # noqa: E402
-#from llm_serving.telemetry import FuriosaTelemetryMeter, NvidiaGPUTelemetryMeter  # noqa: E402
+from llm_serving.telemetry import FuriosaTelemetryMeter, NvidiaGPUTelemetryMeter  # noqa: E402
 
 
 DEFAULT_CONFIG_PATH = HERE / "configs" / "performance.json"
