@@ -5,7 +5,7 @@ Download commands and usage: README.md, "4. Prepare datasets"
 Preprocessing rules (AI-BMT development docs): docs/step7/dataset_preprocessing.md,
 docs/step8/max_sequence_length_plan.md (accuracy lengths)
 
-Run from AI_BMT_GUI_Submitter_Linux_Python/, with the tokenizer of every model
+Run from the package directory (the repository root), with the tokenizer of every model
 to be benchmarked:
     python llm_serving/dataset_prep/prepare.py --tokenizer meta-llama/Llama-3.1-8B-Instruct [<model> ...]
 

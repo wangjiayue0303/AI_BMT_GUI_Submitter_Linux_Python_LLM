@@ -6,7 +6,7 @@ deployment fidelity next to the dataset GT (GPT-4 answers).
 Usage: README.md, "4.5 OpenOrca baseline (optional)"
 Design (AI-BMT development docs): docs/step7/openorca_model_reference_plan.md
 
-Run from AI_BMT_GUI_Submitter_Linux_Python/:
+Run from the package directory (the repository root):
     python llm_serving/dataset_prep/openorca_baseline.py \\
         --api-server http://gpu-host:8000/v1 --model meta-llama/Llama-3.1-8B-Instruct \\
         --engine-note "sglang 0.5.18, bf16, 1x H100 80GB"

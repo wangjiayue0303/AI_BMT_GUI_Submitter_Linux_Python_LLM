@@ -43,15 +43,15 @@ sudo apt install libgl1 libegl1 libxcb-cursor0 libxkbcommon-x11-0 libxcb-xineram
 The AI-BMT runtime (`bin/`, `lib/`, `plugins/`) depends on the CPU
 architecture and is not stored in this repository. Download the package for
 your architecture from the
-[Releases](https://github.com/wangjiayue0303/AI_BMT_GUI_Submitter_Linux_Python/releases)
+[Releases](https://github.com/wangjiayue0303/AI_BMT_GUI_Submitter_Linux_Python_LLM/releases)
 page. The package contains this
 Python code together with the runtime, for all supported Python versions.
 
 ```bash
 ARCH=$(uname -m)
-sha256sum -c AI_BMT_GUI_Submitter_Linux_Python-<version>-linux-$ARCH.tar.gz.sha256
-tar -xzf AI_BMT_GUI_Submitter_Linux_Python-<version>-linux-$ARCH.tar.gz
-cd AI_BMT_GUI_Submitter_Linux_Python-<version>-linux-$ARCH
+sha256sum -c AI_BMT_GUI_Submitter_Linux_Python_LLM-<version>-linux-$ARCH.tar.gz.sha256
+tar -xzf AI_BMT_GUI_Submitter_Linux_Python_LLM-<version>-linux-$ARCH.tar.gz
+cd AI_BMT_GUI_Submitter_Linux_Python_LLM-<version>-linux-$ARCH
 ```
 
 `RELEASE_INFO` in the package records the release version and the build of
@@ -89,7 +89,7 @@ serving endpoint.
 - Start your model's serving endpoint. It must support streaming
   `/v1/chat/completions` and list the model at `GET <api_server>/models`.
 - Open a terminal in the extracted package directory
-  (`AI_BMT_GUI_Submitter_Linux_Python-<version>-linux-<arch>/`) and run the
+  (`AI_BMT_GUI_Submitter_Linux_Python_LLM-<version>-linux-<arch>/`) and run the
   commands below from there.
 
 ### Prepare the datasets

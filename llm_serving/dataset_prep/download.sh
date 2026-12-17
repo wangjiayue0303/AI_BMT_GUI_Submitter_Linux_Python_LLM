@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Download the LLM Serving datasets at the revisions AI-BMT pins.
 #
-# Usage (from AI_BMT_GUI_Submitter_Linux_Python/):
+# Usage (from the package directory, i.e. the repository root):
 #   bash llm_serving/dataset_prep/download.sh        # every text dataset (accuracy + performance), which
 #                                                    # prepare.py needs together
 #   bash llm_serving/dataset_prep/download.sh vlm    # MMVP (vision-language models only)
