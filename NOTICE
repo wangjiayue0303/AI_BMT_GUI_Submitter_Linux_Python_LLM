@@ -1,0 +1,42 @@
+AI-BMT LLM Serving Benchmark
+Copyright 2025 AI-BMT Committee
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+
+Third-party software in the runtime
+===================================
+
+The AI-BMT runtime (bin/, lib/, plugins/), distributed as GitHub Release assets, includes
+third-party software: Qt 6.7.3 (LGPL-3.0, dynamically linked), ICU 73.2, pybind11, and
+tokenizers-cpp with its dependencies (Hugging Face tokenizers and other Rust crates, Oniguruma,
+SentencePiece, Abseil, protobuf-lite, Darts-clone, esaxx, msgpack-c).
+See THIRD_PARTY_LICENSES/README.md for versions and license texts.
+
+
+Datasets
+========
+
+The dataset scripts (llm_serving/dataset_prep/) download the datasets below from Hugging Face.
+This repository does not redistribute any dataset. Each dataset is subject to its own license and
+terms; the "License" column is the license declared on the Hugging Face dataset card as of
+2026-12-17. Check the original source before use, in particular for commercial use.
+
+| Dataset (Hugging Face) | License on the card | Notes / please cite |
+|---|---|---|
+| tinyBenchmarks/tinyMMLU | none declared | Polo et al., "tinyBenchmarks: evaluating LLMs with fewer examples"; Hendrycks et al., "Measuring Massive Multitask Language Understanding" |
+| tinyBenchmarks/tinyAI2_arc | none declared | Polo et al. (tinyBenchmarks); Clark et al., "Think you have Solved Question Answering? Try ARC, the AI2 Reasoning Challenge" |
+| tinyBenchmarks/tinyGSM8k | none declared | Polo et al. (tinyBenchmarks); Cobbe et al., "Training Verifiers to Solve Math Word Problems" |
+| tinyBenchmarks/tinyWinogrande | none declared | Polo et al. (tinyBenchmarks); Sakaguchi et al., "WinoGrande: An Adversarial Winograd Schema Challenge at Scale" |
+| tinyBenchmarks/tinyHellaswag | none declared | Polo et al. (tinyBenchmarks); Zellers et al., "HellaSwag: Can a Machine Really Finish Your Sentence?" |
+| Open-Orca/OpenOrca | MIT | The card asks that the data be used in accordance with the guidelines of the Orca paper. Lian et al., "OpenOrca: An Open Dataset of GPT Augmented FLAN Reasoning Traces" |
+| anon8231489123/ShareGPT_Vicuna_unfiltered | Apache-2.0 | Conversations shared by ShareGPT users; the original conversations were produced with ChatGPT, whose terms may also apply |
+| Vincentvmt/CrossCodeEval | Apache-2.0 | Ding et al., "CrossCodeEval: A Diverse and Multilingual Benchmark for Cross-File Code Completion" |
+| MMVP/MMVP | MIT | Images derived from ImageNet-1k and LAION-Aesthetics. Tong et al., "Eyes Wide Shut? Exploring the Visual Shortcomings of Multimodal LLMs" |
+
+
+Models and tokenizers
+=====================
+
+Models and tokenizers are provided by the user (for example downloaded from Hugging Face) and are
+subject to their own licenses. They are not part of this repository.
