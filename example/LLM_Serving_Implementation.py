@@ -5,7 +5,7 @@ The built-in C++ interface implements OpenAI-compatible
 and result artifacts remain owned by the AI-BMT C++ benchmark core.
 """
 
-from GUI_Mananger import ExecuteGUI, bmt
+from GUI_Manager import ExecuteGUI, bmt
 
 
 class LLM_Serving_Implementation(bmt.AI_BMT_LLM_Serving_Interface):

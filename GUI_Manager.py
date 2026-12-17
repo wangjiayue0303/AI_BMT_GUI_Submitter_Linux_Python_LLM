@@ -1,4 +1,4 @@
-# # Do not touch this GUI_Mananger.py file.
+# Starts the AI-BMT GUI. Submitters do not need to change this file.
 import os, sys
 from pathlib import Path
 from collections.abc import Sequence

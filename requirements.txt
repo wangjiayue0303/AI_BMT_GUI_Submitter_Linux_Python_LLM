@@ -1,6 +1,20 @@
-numpy>=1.21
-opencv-python>=4.5
-onnxruntime>=1.16
+# Python packages for AI-BMT LLM Serving (Python 3.10 or newer for these packages).
+# Running the benchmark itself (GUI, CLI, built-in HTTP backend) needs no
+# extra package: it uses the standard library and the runtime in bin/ and lib/.
 
-# if you want to use GPU support, uncomment the following line:
-# onnxruntime-gpu>=1.16
+# Dataset download (llm_serving/dataset_prep/download.sh uses the `hf` command)
+huggingface_hub
+# Dataset preprocessing (llm_serving/dataset_prep/prepare.py)
+# Tested with pyarrow 25.0.0 and transformers 5.14.1 on Python 3.12.
+pyarrow
+transformers
+pillow
+
+# Optional: uncomment what you use.
+# OpenOrca baseline (llm_serving/dataset_prep/openorca_baseline.py); the C++ ROUGE is ported from this version
+# rouge_score==0.1.2
+# NVIDIA GPU power readings (llm_serving.telemetry.NvidiaGPUTelemetryMeter)
+# nvidia-ml-py
+# Local Hugging Face backend (example/LLM_Serving_Implementation_HuggingFace.py); install the torch build for your device
+# torch
+# FuriosaAI power readings (FuriosaTelemetryMeter) use furiosa-smi from the Furiosa SDK

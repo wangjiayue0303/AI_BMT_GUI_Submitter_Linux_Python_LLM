@@ -63,7 +63,7 @@ class LLMServingTelemetryMeter(ABC):
     def make_sample(name: str, power_w: float, temperature_c: Optional[float] = None):
         """One device reading in the record type AI-BMT expects."""
         # Imported here so that this module loads without the AI-BMT binary.
-        from GUI_Mananger import bmt
+        from GUI_Manager import bmt
 
         sample = bmt.LLMServingDeviceTelemetry()
         sample.name = name

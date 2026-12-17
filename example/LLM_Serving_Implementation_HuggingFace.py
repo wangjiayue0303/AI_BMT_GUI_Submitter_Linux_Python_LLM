@@ -20,7 +20,7 @@ from transformers import (
     TextIteratorStreamer,
 )
 
-from GUI_Mananger import ExecuteGUI, bmt
+from GUI_Manager import ExecuteGUI, bmt
 
 
 def _request_params(backend_config):

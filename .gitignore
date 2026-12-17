@@ -1,10 +1,15 @@
+# Datasets (prepared LLM files go to Dataset/LLM/) and local models
 Model/*
 Dataset/*
 __pycache__
 Logs/
 llm_serving/cli/output/*
-/wjy_backup/
-/bin/libAI_BMT_GUI_Library.so
+
+# Architecture-specific runtime, shipped as GitHub Release assets
+/bin/
+/lib/
+/plugins/
+/dist/
 
 # Local-only tests
 /tests/
@@ -15,10 +20,6 @@ llm_serving/cli/experiments/
 # One-off local multi-model OpenOrca experiment
 /llm_serving/dataset_prep/run_openorca_baselines_local.py
 
-
-/bin/
-/lib/
-/plugins/
-/dist/
+# Qt Creator / CTest files
 /.qtc/
 /Testing/
