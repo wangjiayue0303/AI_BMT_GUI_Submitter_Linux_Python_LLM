@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Convert downloaded LLM Serving datasets into AI-BMT dataset files.
 
-Download commands and usage: ../README.md (Section 3)
+Download commands and usage: README.md, "4. Prepare datasets"
 Preprocessing rules (AI-BMT development docs): docs/step7/dataset_preprocessing.md,
 docs/step8/max_sequence_length_plan.md (accuracy lengths)
 
@@ -145,7 +145,7 @@ def main(argv=None):
         for path in missing:
             print(f"  {path}", file=sys.stderr)
         print("Download them first with: bash llm_serving/dataset_prep/download.sh "
-              "(every text dataset; see Section 3.2 of llm_serving/README.md), or pass --raw <dir>.",
+              "(every text dataset; see '4.2 Download' in README.md), or pass --raw <dir>.",
               file=sys.stderr)
         return 1
     run(args.tokenizer, args.raw, args.out)

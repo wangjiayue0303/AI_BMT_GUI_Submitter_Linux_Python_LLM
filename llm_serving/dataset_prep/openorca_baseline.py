@@ -3,7 +3,7 @@
 reference platform (usually a GPU server), used to score NPU answers for
 deployment fidelity next to the dataset GT (GPT-4 answers).
 
-Usage: ../README.md (Section 3.5)
+Usage: README.md, "4.5 OpenOrca baseline (optional)"
 Design (AI-BMT development docs): docs/step7/openorca_model_reference_plan.md
 
 Run from AI_BMT_GUI_Submitter_Linux_Python/:
@@ -226,7 +226,7 @@ def make_rouge_scorer():
     try:
         from rouge_score import rouge_scorer
     except ImportError:
-        sys.exit("rouge_score is required: pip install -r llm_serving/dataset_prep/requirements.txt")
+        sys.exit("rouge_score is required: pip install -r requirements.txt")
     return rouge_scorer.RougeScorer(list(ROUGE_TYPES), use_stemmer=True)
 
 
