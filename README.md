@@ -1,4 +1,4 @@
-> **Last Updated:** <发布当天> (Version 3.0.0-alpha.5)
+> **Last Updated:** 2026-12-18 (Version 3.0.0-alpha.5)
 
 # AI-BMT LLM Serving
 
