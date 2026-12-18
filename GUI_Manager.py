@@ -5,7 +5,10 @@ from collections.abc import Sequence
 sys.path.append(str(Path(__file__).resolve().parent / "bin"))
 import ai_bmt_interface_python as bmt
 current_dir = Path(__file__).resolve().parent
-os.environ["QT_PLUGIN_PATH"] = current_dir.as_posix()
+# Qt plugins shipped with the runtime. Searched before the Qt prefix, so a
+# qt.conf next to the Python executable (e.g. Anaconda's, which points to its
+# own Qt 5 plugins) cannot hide them.
+os.environ["QT_PLUGIN_PATH"] = (current_dir / "plugins").as_posix()
 
 def ExecuteGUI(global_interface):
     args = [sys.argv[0], "--current_dir", current_dir.as_posix()]

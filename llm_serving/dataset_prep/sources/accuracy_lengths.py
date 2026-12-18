@@ -38,6 +38,14 @@ def load_image_processor(name_or_path):
 
     try:
         processor = AutoProcessor.from_pretrained(name_or_path)
+    except ImportError as error:
+        # A vision-language processor whose dependencies are missing (e.g. Qwen3-VL
+        # needs torch and torchvision): do not mistake the model for a text-only one.
+        raise SystemExit(
+            f"{name_or_path}: its Hugging Face processor needs packages that are not installed "
+            f"(MMVP image tokens). Install torch and torchvision (see requirements.txt), "
+            f"or prepare without the MMVP download.\n  {str(error).strip().splitlines()[0]}"
+        ) from error
     except Exception:  # noqa: BLE001 - text-only models often have no processor at all
         return None
     return processor if getattr(processor, "image_processor", None) is not None else None

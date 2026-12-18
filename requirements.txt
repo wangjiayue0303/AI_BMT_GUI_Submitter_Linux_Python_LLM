@@ -8,11 +8,17 @@ huggingface_hub
 # Tested with pyarrow 25.0.0 and transformers 5.14.1 on Python 3.12.
 pyarrow
 transformers
+# Chat templates (tokenizer.apply_chat_template); transformers does not install it
+jinja2
 pillow
 
 # Optional: uncomment what you use.
 # OpenOrca baseline (llm_serving/dataset_prep/openorca_baseline.py); the C++ ROUGE is ported from this version
 # rouge_score==0.1.2
+# MMVP with a vision-language model (e.g. Qwen3-VL): its Hugging Face processor, used by prepare.py
+# to count image tokens, needs torch and torchvision; install the builds for your device
+# torch
+# torchvision
 # NVIDIA GPU power readings (llm_serving.telemetry.NvidiaGPUTelemetryMeter)
 # nvidia-ml-py
 # Local Hugging Face backend (example/LLM_Serving_Implementation_HuggingFace.py); install the torch build for your device
